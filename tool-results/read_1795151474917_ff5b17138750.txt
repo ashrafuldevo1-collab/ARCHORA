@@ -1,0 +1,722 @@
+     1→/**
+     2→ * ARCHORA seed — populates a complete demo dataset.
+     3→ * Run: bun prisma/seed.ts
+     4→ */
+     5→import { PrismaClient } from '@prisma/client'
+     6→import { hashPassword } from '../src/lib/auth'
+     7→import { IMG } from '../src/lib/images'
+     8→
+     9→const db = new PrismaClient()
+    10→
+    11→async function main() {
+    12→  console.log('Seeding ARCHORA…')
+    13→
+    14→  await db.activityLog.deleteMany()
+    15→  await db.notification.deleteMany()
+    16→  await db.projectDocument.deleteMany()
+    17→  await db.projectMilestone.deleteMany()
+    18→  await db.clientProject.deleteMany()
+    19→  await db.quotationItem.deleteMany()
+    20→  await db.consultationAppointment.deleteMany()
+    21→  await db.quotation.deleteMany()
+    22→  await db.consultationRequest.deleteMany()
+    23→  await db.projectImage.deleteMany()
+    24→  await db.project.deleteMany()
+    25→  await db.projectCategory.deleteMany()
+    26→  await db.service.deleteMany()
+    27→  await db.teamMember.deleteMany()
+    28→  await db.testimonial.deleteMany()
+    29→  await db.blogPost.deleteMany()
+    30→  await db.mediaLibrary.deleteMany()
+    31→  await db.websiteSettings.deleteMany()
+    32→  await db.adminUser.deleteMany()
+    33→  await db.role.deleteMany()
+    34→  await db.client.deleteMany()
+    35→
+    36→  // ── Roles & admins ──
+    37→  const superAdmin = await db.role.create({
+    38→    data: { name: 'SUPER_ADMIN', description: 'Full platform control', permissions: JSON.stringify(['*']) },
+    39→  })
+    40→  await db.role.create({
+    41→    data: { name: 'EDITOR', description: 'Content management', permissions: JSON.stringify(['cms:*']) },
+    42→  })
+    43→
+    44→  await db.adminUser.create({
+    45→    data: {
+    46→      email: 'admin@archora.studio',
+    47→      passwordHash: hashPassword('Archora@2024'),
+    48→      name: 'Ayesha Rahman',
+    49→      roleId: superAdmin.id,
+    50→    },
+    51→  })
+    52→  await db.adminUser.create({
+    53→    data: {
+    54→      email: 'editor@archora.studio',
+    55→      passwordHash: hashPassword('Editor@2024'),
+    56→      name: 'Tanvir Ahmed',
+    57→      roleId: (await db.role.findUnique({ where: { name: 'EDITOR' } }))!.id,
+    58→    },
+    59→  })
+    60→
+    61→  // ── Demo client ──
+    62→  const demoClient = await db.client.create({
+    63→    data: {
+    64→      email: 'client@demo.com',
+    65→      passwordHash: hashPassword('demo1234'),
+    66→      name: 'Farhan Chowdhury',
+    67→      phone: '+880 1811 234567',
+    68→      company: 'Chowdhury Holdings',
+    69→      address: 'Gulshan Avenue, Dhaka 1212',
+    70→      internalNotes: 'VIP client. Prefers WhatsApp over email. Planning a second villa project in 2025.',
+    71→    },
+    72→  })
+    73→  const client2 = await db.client.create({
+    74→    data: {
+    75→      email: 'nusrat@meridianhotels.com',
+    76→      passwordHash: hashPassword('demo1234'),
+    77→      name: 'Nusrat Jahan',
+    78→      phone: '+971 50 555 1234',
+    79→      company: 'Meridian Hotels Group',
+    80→      address: 'Business Bay, Dubai',
+    81→    },
+    82→  })
+    83→
+    84→  // ── Categories ──
+    85→  const catData = [
+    86→    { slug: 'residential', name: 'Residential', nameBn: 'আবাসিক', description: 'Private homes, villas and urban residences' },
+    87→    { slug: 'commercial', name: 'Commercial', nameBn: 'বাণিজ্যিক', description: 'Workplaces, retail and mixed-use landmarks' },
+    88→    { slug: 'interior', name: 'Interior', nameBn: 'ইন্টেরিয়র', description: 'Bespoke luxury interior compositions' },
+    89→    { slug: 'landscape', name: 'Landscape', nameBn: 'ল্যান্ডস্কেপ', description: 'Gardens, courtyards and terrain design' },
+    90→    { slug: 'hospitality', name: 'Hospitality', nameBn: 'হসপিটালিটি', description: 'Hotels, resorts and destinations' },
+    91→  ]
+    92→  const cats: Record<string, string> = {}
+    93→  for (const [i, c] of catData.entries()) {
+    94→    const row = await db.projectCategory.create({ data: { ...c, order: i } })
+    95→    cats[c.slug] = row.id
+    96→  }
+    97→
+    98→  // ── Projects ──
+    99→  interface SeedProject {
+   100→    slug: string; title: string; titleBn: string; cat: string; location: string;
+   101→    clientName: string; status: string; completionDate: string; size: string;
+   102→    cover: string; featured?: boolean;
+   103→    description: string; descriptionBn: string; concept: string;
+   104→    specs: [string, string][];
+   105→    images: { url: string; type: string; caption: string }[];
+   106→    videoUrl?: string;
+   107→  }
+   108→
+   109→  const projects: SeedProject[] = [
+   110→    {
+   111→      slug: 'villa-azure-coast', title: 'Villa Azure Coast', titleBn: 'ভিলা অ্যাজুর কোস্ট', cat: 'residential',
+   112→      location: 'Cox’s Bazar, Bangladesh', clientName: 'Private Client', status: 'COMPLETED', completionDate: '2023', size: '12,400 sq ft',
+   113→      cover: IMG.villaAzure, featured: true,
+   114→      description: 'A cliff-edge family villa where every room frames the Bay of Bengal. Cantilevered volumes, deep terraces and a continuous stone plinth anchor the house against the monsoon.',
+   115→      descriptionBn: 'বঙ্গোপসাগরের দৃশ্য উপভোগের জন্য নকশাকৃত পাড়ের ধারে একটি পারিবারিক ভিলা। ক্যান্টিলিভার্ড ভলিউম, গভীর টেরেস ও অবিচ্ছিন্ন পাথরের প্লিন্থ বর্ষার বিরুদ্ধে বাড়িটিকে স্থিতিশীল করে।',
+   116→      concept: 'The villa is conceived as three stacked horizontal planes — living, resting, and observing — each rotated to capture prevailing sea breezes while shielding interiors from the western sun.',
+   117→      specs: [['Structure', 'RCC frame + steel cantilevers'], ['Facade', 'Local sandstone & floor-to-ceiling glazing'], ['Pool', '22m infinity edge'], ['Landscape', '1.2 acre native coastal garden'], ['Completion', '2023']],
+   118→      images: [
+   119→        { url: IMG.villaAzure, type: 'GALLERY', caption: 'West elevation at dusk' },
+   120→        { url: IMG.poolVilla, type: 'GALLERY', caption: 'Infinity pool toward the sea' },
+   121→        { url: IMG.livingGold, type: 'GALLERY', caption: 'Double-height living hall' },
+   122→        { url: IMG.terrace, type: 'GALLERY', caption: 'Primary suite terrace' },
+   123→        { url: IMG.kitchenStone, type: 'GALLERY', caption: 'Chef’s kitchen in quartzite' },
+   124→        { url: IMG.bedroom, type: 'GALLERY', caption: 'Guest suite' },
+   125→        { url: IMG.render3d, type: 'RENDER', caption: 'Early massing render' },
+   126→        { url: IMG.site1, type: 'BEFORE', caption: 'Site before construction' },
+   127→        { url: IMG.villaAzure, type: 'AFTER', caption: 'Completed residence' },
+   128→      ],
+   129→    },
+   130→    {
+   131→      slug: 'meridian-sky-hotel', title: 'Meridian Sky Hotel', titleBn: 'মেরিডিয়ান স্কাই হোটেল', cat: 'hospitality',
+   132→      location: 'Downtown Dubai, UAE', clientName: 'Meridian Hotels Group', clientPrivate: false, status: 'COMPLETED', completionDate: '2024', size: '180,000 sq ft',
+   133→      cover: IMG.duskHouse, featured: true,
+   134→      description: 'A 42-key boutique hotel suspended above the Dubai skyline. Guests arrive through a sky lobby on level 38; every suite opens onto a private balcony with framed city views.',
+   135→      descriptionBn: 'দুবাই স্কাইলাইনের উপরে ঝুলে থাকা ৪২ কী-বিশিষ্ট বুটিক হোটেল। লেভেল ৩৮-এর স্কাই লবি দিয়ে অতিথিদের প্রবেশ; প্রতিটি স্যুটে প্রাইভেট বালকনি ও নগর দৃশ্য।',
+   136→      concept: 'Hospitality as theatre — a choreographed vertical journey from compressed, shadowed arrival to expansive, light-filled sky suites.',
+   137→      specs: [['Keys', '42 suites + 4 penthouses'], ['F&B', 'Rooftop restaurant, 2 bars'], ['Amenities', 'Sky pool, spa, private cinema'], ['Certification', 'LEED Gold'], ['Completion', '2024']],
+   138→      images: [
+   139→        { url: IMG.duskHouse, type: 'GALLERY', caption: 'Tower at golden hour' },
+   140→        { url: IMG.hotelSuite, type: 'GALLERY', caption: 'Signature suite interior' },
+   141→        { url: IMG.atrium, type: 'GALLERY', caption: 'Sky lobby atrium' },
+   142→        { url: IMG.marbleBath, type: 'GALLERY', caption: 'Suite bathroom in travertine' },
+   143→        { url: IMG.officeLounge, type: 'GALLERY', caption: 'Members’ lounge' },
+   144→        { url: IMG.render3d, type: 'RENDER', caption: 'Podium visualization' },
+   145→        { url: IMG.site2, type: 'CONSTRUCTION', caption: 'Level 30 slab pour' },
+   146→        { url: IMG.site1, type: 'BEFORE', caption: 'Site in 2021' },
+   147→        { url: IMG.duskHouse, type: 'AFTER', caption: 'Completed tower' },
+   148→      ],
+   149→      videoUrl: 'https://www.youtube.com/results?search_query=architecture+tour',
+   150→    },
+   151→    {
+   152→      slug: 'casa-lumen', title: 'Casa Lumen', titleBn: 'কাসা লুমেন', cat: 'residential',
+   153→      location: 'Bali, Indonesia', clientName: 'Private Client', status: 'COMPLETED', completionDate: '2022', size: '6,800 sq ft',
+   154→      cover: IMG.glassPavilion, featured: true,
+   155→      description: 'A tropical glass pavilion composed around a central rain-tree courtyard. Sliding walls dissolve the boundary between the great room and the jungle garden.',
+   156→      descriptionBn: 'কেন্দ্রীয় বৃষ্টি-গাছের কোর্টইয়ার্ড ঘিরে সাজানো একটি ক্রান্তীয় গ্লাস প্যাভিলিয়ন। স্লাইডিং দেয়াল লিভিং রুম ও জাঙ্গল গার্ডেনের সীমানা মুছে দেয়।',
+   157→      concept: 'One room, many weathers — the house as a shaded threshold between mountain air and tropical rain.',
+   158→      specs: [['Structure', 'Timber + steel hybrid'], ['Glazing', 'Frameless sliding, 4.2m height'], ['Court', 'Rain-tree courtyard with water channel'], ['Completion', '2022']],
+   159→      images: [
+   160→        { url: IMG.glassPavilion, type: 'GALLERY', caption: 'Living pavilion toward courtyard' },
+   161→        { url: IMG.softInterior, type: 'GALLERY', caption: 'Lounge with rattan accents' },
+   162→        { url: IMG.poolCourtyard, type: 'GALLERY', caption: 'Court plunge pool' },
+   163→        { url: IMG.landscapeDusk, type: 'GALLERY', caption: 'Garden at dusk' },
+   164→        { url: IMG.render3d, type: 'RENDER', caption: 'Courtyard study' },
+   165→        { url: IMG.site2, type: 'BEFORE', caption: 'Overgrown site' },
+   166→        { url: IMG.glassPavilion, type: 'AFTER', caption: 'Completed pavilion' },
+   167→      ],
+   168→    },
+   169→    {
+   170→      slug: 'the-lattice-workspace', title: 'The Lattice Workspace', titleBn: 'দ্য ল্যাটিস ওয়ার্কস্পেস', cat: 'commercial',
+   171→      location: 'Gulshan, Dhaka', clientName: 'Lattice Technologies Ltd.', clientPrivate: false, status: 'COMPLETED', completionDate: '2023', size: '48,000 sq ft',
+   172→      cover: IMG.officeGlass, featured: true,
+   173→      description: 'A seven-storey headquarters for a software company. A breathing terracotta lattice wraps the building, filtering harsh light into a calm, planted workplace.',
+   174→      descriptionBn: 'একটি সফটওয়্যার কোম্পানির সাততলা হেডকোয়ার্টার। টেরাকোটা ল্যাটিস প্রচণ্ড আলো ছেঁকে শান্ত, সবুজে ভরা কর্মক্ষেত্রে রূপ দেয়।',
+   175→      concept: 'Work as a garden — the section is organized as stepped terraces around a full-height planted atrium.',
+   176→      specs: [['Floors', 'G+6'], ['Facade', 'Terracotta breeze lattice'], ['Atrium', '28m planted void'], ['Occupancy', '480 workpoints'], ['Completion', '2023']],
+   177→      images: [
+   178→        { url: IMG.officeGlass, type: 'GALLERY', caption: 'Lattice facade' },
+   179→        { url: IMG.officeOpen, type: 'GALLERY', caption: 'Open studio floor' },
+   180→        { url: IMG.officeWarm, type: 'GALLERY', caption: 'Collaboration court' },
+   181→        { url: IMG.study, type: 'GALLERY', caption: 'Focus library' },
+   182→        { url: IMG.render3d, type: 'RENDER', caption: 'Facade module render' },
+   183→        { url: IMG.site1, type: 'BEFORE', caption: 'Site before demolition' },
+   184→        { url: IMG.officeGlass, type: 'AFTER', caption: 'Completed headquarters' },
+   185→      ],
+   186→    },
+   187→    {
+   188→      slug: 'penthouse-oberon', title: 'Penthouse Oberon', titleBn: 'পেন্টহাউস ওবেরন', cat: 'interior',
+   189→      location: 'Bandra West, Mumbai', clientName: 'Private Client', status: 'COMPLETED', completionDate: '2024', size: '4,500 sq ft',
+   190→      cover: IMG.penthouse, featured: true,
+   191→      description: 'A duplex penthouse composed in a quiet palette of travertine, smoked oak and brushed brass. Art hangs like punctuation across double-height plaster walls.',
+   192→      descriptionBn: 'ট্রাভারটাইন, স্মোকড ওক ও ব্রাশড ব্রাসের শান্ত রঙে সাজানো ডুপ্লেক্স পেন্টহাউস। ডাবল-হাইট প্লাস্টার দেয়ালে শিল্পকর্ম।',
+   193→      concept: 'Luxury as silence — reducing material to three, letting light and art carry the room.',
+   194→      specs: [['Palette', 'Travertine, smoked oak, brass'], ['Lighting', 'Architectural-only, 2700K'], ['Furniture', 'Bespoke, studio-designed'], ['Completion', '2024']],
+   195→      images: [
+   196→        { url: IMG.penthouse, type: 'GALLERY', caption: 'Living room in travertine' },
+   197→        { url: IMG.loungeNeutral, type: 'GALLERY', caption: 'Formal lounge' },
+   198→        { url: IMG.dining, type: 'GALLERY', caption: 'Dining under sculptural light' },
+   199→        { url: IMG.bedroom2, type: 'GALLERY', caption: 'Primary bedroom' },
+   200→        { url: IMG.bathMarble, type: 'GALLERY', caption: 'Primary bath' },
+   201→        { url: IMG.stairs, type: 'GALLERY', caption: 'Sculptural stair' },
+   202→        { url: IMG.materialBoard, type: 'RENDER', caption: 'Material palette study' },
+   203→        { url: IMG.loft, type: 'BEFORE', caption: 'Shell condition' },
+   204→        { url: IMG.penthouse, type: 'AFTER', caption: 'Completed interior' },
+   205→      ],
+   206→    },
+   207→    {
+   208→      slug: 'stone-court-residence', title: 'Stone Court Residence', titleBn: 'স্টোন কোর্ট রেসিডেন্স', cat: 'residential',
+   209→      location: 'Chattogram, Bangladesh', clientName: 'Private Client', status: 'COMPLETED', completionDate: '2021', size: '9,200 sq ft',
+   210→      cover: IMG.courtyard,
+   211→      description: 'A house organized around three stone courts — for morning sun, afternoon shade, and evening rain. Built with craftsmen from local granite and hand-made brick.',
+   212→      descriptionBn: 'তিনটি পাথরের কোর্ট ঘিরে সাজানো বাড়ি — সকালের রোদ, বিকেলের ছায়া ও সন্ধ্যার বৃষ্টির জন্য। স্থানীয় গ্রানাইট ও হাতে তৈরি ইটে নির্মিত।',
+   213→      concept: 'Courtyards as climate instruments — each one tuned to a specific time of day.',
+   214→      specs: [['Courts', '3 stone courts'], ['Materials', 'Granite, handmade brick, teak'], ['Roof', 'Terracotta shingle'], ['Completion', '2021']],
+   215→      images: [
+   216→        { url: IMG.courtyard, type: 'GALLERY', caption: 'Main court and entrance' },
+   217→        { url: IMG.hallway, type: 'GALLERY', caption: 'Gallery corridor' },
+   218→        { url: IMG.lounge2, type: 'GALLERY', caption: 'Family lounge' },
+   219→        { url: IMG.kitchenWood, type: 'GALLERY', caption: 'Teak kitchen' },
+   220→        { url: IMG.bathLux, type: 'GALLERY', caption: 'Stone bathroom' },
+   221→        { url: IMG.site1, type: 'BEFORE', caption: 'Plot condition' },
+   222→        { url: IMG.courtyard, type: 'AFTER', caption: 'Completed court' },
+   223→      ],
+   224→    },
+   225→    {
+   226→      slug: 'arc-pavilion-gallery', title: 'Arc Pavilion Gallery', titleBn: 'আর্ক প্যাভিলিয়ন গ্যালারি', cat: 'commercial',
+   227→      location: 'Santiniketan, India', clientName: 'Arc Foundation', clientPrivate: false, status: 'ONGOING', completionDate: '2025 (expected)', size: '15,600 sq ft',
+   228→      cover: IMG.curve,
+   229→      description: 'A single-storey art pavilion whose 90-metre arched roof floats above a monolithic plinth. Galleries are lit entirely by calibrated north-facing roof monitors.',
+   230→      descriptionBn: '৯০ মিটার লম্বা খিলান ছাদের একতলা আর্ট প্যাভিলিয়ন। গ্যালারিগুলো উত্তরমুখী রুফ মনিটরের নিয়ন্ত্রিত আলোয় আলোকিত।',
+   231→      concept: 'Art under one continuous gesture — a single unbroken arc that gathers all programs.',
+   232→      specs: [['Roof', '90m steel arch'], ['Galleries', '4 spaces, 320 linear meters'], ['Lighting', 'North roof monitors only'], ['Completion', '2025 (expected)']],
+   233→      images: [
+   234→        { url: IMG.curve, type: 'GALLERY', caption: 'Arc roof study' },
+   235→        { url: IMG.museum, type: 'GALLERY', caption: 'Gallery interior reference' },
+   236→        { url: IMG.render3d, type: 'RENDER', caption: 'Structural render' },
+   237→        { url: IMG.model, type: 'RENDER', caption: '1:100 physical model' },
+   238→        { url: IMG.site2, type: 'CONSTRUCTION', caption: 'Arch erection in progress' },
+   239→      ],
+   240→    },
+   241→    {
+   242→      slug: 'casa-arena', title: 'Casa Arena', titleBn: 'কাসা এরিনা', cat: 'residential',
+   243→      location: 'Alibaug, India', clientName: 'Private Client', status: 'COMPLETED', completionDate: '2023', size: '7,900 sq ft',
+   244→      cover: IMG.modernHouse,
+   245→      description: 'A weekend house conceived as a series of concentric rings around a sunken court. Living spaces orbit the fire-pit; bedrooms retreat to the quiet outer ring.',
+   246→      descriptionBn: 'সানকেন কোর্ট ঘিরে কেন্দ্রীয় বৃত্তে সাজানো উইকেন্ড বাড়ি। লিভিং স্পেস ফায়ার-পিটের চারপাশে; বেডরুমগুলো বাইরের শান্ত বৃত্তে।',
+   247→      concept: 'The house as an amphitheatre for family life.',
+   248→      specs: [['Plan', 'Concentric rings'], ['Court', 'Sunken fire-pit court'], ['Structure', 'RCC + exposed brick'], ['Completion', '2023']],
+   249→      images: [
+   250→        { url: IMG.modernHouse, type: 'GALLERY', caption: 'Approach elevation' },
+   251→        { url: IMG.interiorWarm, type: 'GALLERY', caption: 'Living room' },
+   252→        { url: IMG.reading, type: 'GALLERY', caption: 'Reading corner' },
+   253→        { url: IMG.poolEdge, type: 'GALLERY', caption: 'Pool deck' },
+   254→        { url: IMG.render3d, type: 'RENDER', caption: 'Ring concept render' },
+   255→        { url: IMG.site2, type: 'BEFORE', caption: 'Empty plot' },
+   256→        { url: IMG.modernHouse, type: 'AFTER', caption: 'Completed home' },
+   257→      ],
+   258→    },
+   259→    {
+   260→      slug: 'harbour-law-offices', title: 'Harbour Law Offices', titleBn: 'হারবার ল অফিসেস', cat: 'interior',
+   261→      location: 'Kuala Lumpur, Malaysia', clientName: 'Harbour & Partners', clientPrivate: false, status: 'COMPLETED', completionDate: '2022', size: '11,000 sq ft',
+   262→      cover: IMG.officeWarm,
+   263→      description: 'A law firm headquarters balancing gravitas and warmth — oak-panelled argument rooms, a two-storey library stair, and clients arriving through a brass-lined corridor.',
+   264→      descriptionBn: 'মার্জিত ও উষ্ণ আইন ফার্ম হেডকোয়ার্টার — ওক-প্যানেল আরগুমেন্ট রুম, দুইতলা লাইব্রেরি স্টেয়ার ও ব্রাস-লাইন্ড করিডোর।',
+   265→      concept: 'Law as craft — joinery, leather and library light replace corporate glass.',
+   266→      specs: [['Levels', '2 connected floors'], ['Library', '2,400 volumes'], ['Meeting', '8 argument rooms'], ['Completion', '2022']],
+   267→      images: [
+   268→        { url: IMG.officeWarm, type: 'GALLERY', caption: 'Reception corridor' },
+   269→        { url: IMG.study, type: 'GALLERY', caption: 'Partner’s office' },
+   270→        { url: IMG.hallway, type: 'GALLERY', caption: 'Library stair' },
+   271→        { url: IMG.officeOpen, type: 'GALLERY', caption: 'Associates’ floor' },
+   272→        { url: IMG.materialBoard, type: 'RENDER', caption: 'Oak & brass study' },
+   273→        { url: IMG.loft, type: 'BEFORE', caption: 'Tenant shell' },
+   274→        { url: IMG.officeWarm, type: 'AFTER', caption: 'Completed office' },
+   275→      ],
+   276→    },
+   277→    {
+   278→      slug: 'garden-of-edges', title: 'Garden of Edges', titleBn: 'গার্ডেন অফ এজেস', cat: 'landscape',
+   279→      location: 'Kandy, Sri Lanka', clientName: 'Private Client', status: 'COMPLETED', completionDate: '2022', size: '2.4 acres',
+   280→      cover: IMG.gardenPath,
+   281→      description: 'A terraced hillside garden where clipped hedges collide with wild grass meadows. A stone stair descends 40 meters through successive climate bands.',
+   282→      descriptionBn: 'সোপানযুক্ত পাহাড়ি বাগান যেখানে কাটা হেজের সাথে বুনো ঘাসের মাঠের মেলবন্ধন। ৪০ মিটার নিচে পাথরের সিঁড়ি।',
+   283→      concept: 'Gardening the edge between control and wilderness.',
+   284→      specs: [['Terraces', '9 levels'], ['Water', '3 pools + stream'], ['Planting', '180 native species'], ['Completion', '2022']],
+   285→      images: [
+   286→        { url: IMG.gardenPath, type: 'GALLERY', caption: 'Hedge corridor' },
+   287→        { url: IMG.gardenWall, type: 'GALLERY', caption: 'Stone retaining walls' },
+   288→        { url: IMG.landscapeDusk, type: 'GALLERY', caption: 'Meadow at dusk' },
+   289→        { url: IMG.render3d, type: 'RENDER', caption: 'Terrace concept' },
+   290→        { url: IMG.site1, type: 'BEFORE', caption: 'Abandoned slope' },
+   291→        { url: IMG.gardenPath, type: 'AFTER', caption: 'Completed garden' },
+   292→      ],
+   293→    },
+   294→    {
+   295→      slug: 'residence-twelve', title: 'Residence Twelve', titleBn: 'রেসিডেন্স টুয়েলভ', cat: 'residential',
+   296→      location: 'London, UK', clientName: 'Private Client', status: 'ONGOING', completionDate: '2025 (expected)', size: '5,600 sq ft',
+   297→      cover: IMG.minimal,
+   298→      description: 'A Victorian terraced house re-imagined for a collection-driven family. A bronze-lined extension opens the rear façade to a walled garden.',
+   299→      descriptionBn: 'ভিক্টোরিয়ান টেরেস বাড়ির আধুনিক পুনর্ব্যাখ্যা। ব্রোঞ্জ-লাইন্ড এক্সটেনশন পেছনের দেয়াল-ঘেরা বাগানে খুলে যায়।',
+   300→      concept: 'Old walls, new light — preserving street presence while rebuilding the interior around daylight.',
+   301→      specs: [['Type', 'Victorian terrace + extension'], ['Facade', 'Bronze & reclaimed brick'], ['Garden', 'Walled 80ft garden'], ['Completion', '2025 (expected)']],
+   302→      images: [
+   303→        { url: IMG.minimal, type: 'GALLERY', caption: 'Street elevation' },
+   304→        { url: IMG.interiorClass, type: 'GALLERY', caption: 'Parlour restoration' },
+   305→        { url: IMG.render3d, type: 'RENDER', caption: 'Extension render' },
+   306→        { url: IMG.site2, type: 'CONSTRUCTION', caption: 'Extension steelwork' },
+   307→        { url: IMG.site1, type: 'BEFORE', caption: 'Before works' },
+   308→      ],
+   309→    },
+   310→    {
+   311→      slug: 'obsidian-retreat', title: 'Obsidian Retreat', titleBn: 'অবসিডিয়ান রিট্রিট', cat: 'hospitality',
+   312→      location: 'Ubud, Bali', clientName: 'Obsidian Resorts', clientPrivate: false, status: 'UPCOMING', completionDate: '2026 (planned)', size: '65,000 sq ft',
+   313→      cover: IMG.hillside,
+   314→      description: 'A 24-villa wellness retreat carved into volcanic terraces. Each villa is a shadow — dark stone, dark timber, and a single frame of the valley.',
+   315→      descriptionBn: 'আগ্নেয় সোপানে নির্মিত ২৪ ভিলার ওয়েলনেস রিট্রিট। প্রতিটি ভিলা ছায়ার মতো — কালো পাথর, কালো কাঠ ও উপত্যকার এক ফ্রেম।',
+   316→      concept: 'Silence as architecture — subtraction until only shadow, stone and one view remain.',
+   317→      specs: [['Villas', '24 + wellness pavilion'], ['Terraces', 'Volcanic stone lining'], ['Spa', '4,200 sq ft'], ['Completion', '2026 (planned)']],
+   318→      images: [
+   319→        { url: IMG.hillside, type: 'GALLERY', caption: 'Terrace studies' },
+   320→        { url: IMG.render3d, type: 'RENDER', caption: 'Villa render' },
+   321→        { url: IMG.model, type: 'RENDER', caption: 'Site model' },
+   322→      ],
+   323→    },
+   324→  ]
+   325→
+   326→  const projectIds: Record<string, string> = {}
+   327→  for (const [i, p] of projects.entries()) {
+   328→    const row = await db.project.create({
+   329→      data: {
+   330→        slug: p.slug, title: p.title, titleBn: p.titleBn,
+   331→        categoryId: cats[p.cat],
+   332→        location: p.location,
+   333→        clientName: p.clientName,
+   334→        clientPrivate: p.clientPrivate !== false,
+   335→        description: p.description, descriptionBn: p.descriptionBn,
+   336→        concept: p.concept,
+   337→        completionDate: p.completionDate, size: p.size, status: p.status,
+   338→        coverImage: p.cover,
+   339→        videoUrl: p.videoUrl,
+   340→        specs: JSON.stringify(p.specs.map(([label, value]) => ({ label, value }))),
+   341→        isFeatured: !!p.featured,
+   342→        order: i,
+   343→        images: { create: p.images.map((img, idx) => ({ ...img, order: idx })) },
+   344→      },
+   345→    })
+   346→    projectIds[p.slug] = row.id
+   347→  }
+   348→
+   349→  // ── Services ──
+   350→  const services = [
+   351→    {
+   352→      slug: 'architecture', title: 'Architecture Services', titleBn: 'স্থাপত্য সেবা', icon: 'Landmark',
+   353→      excerpt: 'Full-scope architectural design from feasibility to handover — residences, workplaces and cultural landmarks.',
+   354→      excerptBn: 'সম্ভাব্যতা যাচাই থেকে হস্তান্তর পর্যন্ত পূর্ণাঙ্গ স্থাপত্য নকশা — বাসভবন, কর্মক্ষেত্র ও সাংস্কৃতিক ল্যান্ডমার্ক।',
+   355→      description: 'Our architectural practice covers the complete arc of a building’s life. We begin with site studies and feasibility, develop concept and schematic design, steer approvals and permits, then document and administer construction to the last detail. Every commission is led by a partner and supported by our in-house engineering coordinators.',
+   356→      image: IMG.archDetail, priceFrom: 'USD 40 / sq ft',
+   357→      features: [
+   358→        { title: 'Feasibility & Site Studies', desc: 'Massing options, orientation, regulatory capacity and cost bands before you commit.' },
+   359→        { title: 'Concept & Schematic Design', desc: 'Narrative-driven concepts developed in model, sketch and 3D.' },
+   360→        { title: 'Design Development', desc: 'Materials, structure, MEP coordination and detailing at 1:20.' },
+   361→        { title: 'Construction Documentation', desc: 'Permit-ready drawings, specifications and BOQ.' },
+   362→        { title: 'Site Administration', desc: 'Weekly site reviews, quality control and contractor coordination.' },
+   363→      ],
+   364→    },
+   365→    {
+   366→      slug: 'interior', title: 'Interior Design', titleBn: 'ইন্টেরিয়র ডিজাইন', icon: 'Sofa',
+   367→      excerpt: 'Bespoke interior compositions — spatial planning, lighting design, custom furniture and full styling.',
+   368→      excerptBn: 'বেশামর্জি ইন্টেরিয়র — স্পেস প্ল্যানিং, লাইটিং ডিজাইন, কাস্টম ফার্নিচার ও সম্পূর্ণ স্টাইলিং।',
+   369→      description: 'Interiors are where architecture is touched. Our interior studio plans space, light and movement, then designs the objects that fill it — furniture, rugs, door hardware, joinery — all produced with our network of master craftspeople across Asia and Europe.',
+   370→      image: IMG.livingGold, priceFrom: 'USD 35 / sq ft',
+   371→      features: [
+   372→        { title: 'Spatial Planning', desc: 'Circulation, ergonomics and room choreography.' },
+   373→        { title: 'Lighting Design', desc: 'Layered architectural and decorative lighting with scenes.' },
+   374→        { title: 'Custom Furniture & Joinery', desc: 'Studio-designed, craft-produced pieces.' },
+   375→        { title: 'Material & Finish Curation', desc: 'Stone, timber, textile palettes sampled and mocked-up.' },
+   376→        { title: 'Full Styling & Installation', desc: 'Art curation, accessories and final dress.' },
+   377→      ],
+   378→    },
+   379→    {
+   380→      slug: 'residential', title: 'Residential Design', titleBn: 'আবাসিক ডিজাইন', icon: 'Home',
+   381→      excerpt: 'Private villas, family homes and urban residences shaped by climate, site and ritual.',
+   382→      excerptBn: 'জলবায়ু, জায়গা ও জীবনযাত্রা অনুযায়ী গড়া প্রাইভেট ভিলা, পারিবারিক বাড়ি ও শহুরে বাসভবন।',
+   383→      description: 'A home is the most personal architecture we make. Our residential work spans cliff-edge villas, courtyard houses and heritage renovations — each tuned to how a family actually lives: morning light at breakfast, evening shade at the pool, quiet for reading, celebration for gathering.',
+   384→      image: IMG.poolVilla, priceFrom: 'USD 45 / sq ft',
+   385→      features: [
+   386→        { title: 'Private Villas', desc: 'Bespoke homes from 4,000 to 30,000 sq ft.' },
+   387→        { title: 'Heritage Renovation', desc: 'Sensitive restoration with modern services.' },
+   388→        { title: 'Urban Residences', desc: 'Apartments and penthouses in dense contexts.' },
+   389→        { title: 'Estate Landscape Integration', desc: 'Gardens, pools and terrain as one composition.' },
+   390→      ],
+   391→    },
+   392→    {
+   393→      slug: 'commercial', title: 'Commercial Design', titleBn: 'বাণিজ্যিক ডিজাইন', icon: 'Building2',
+   394→      excerpt: 'Headquarters, retail destinations and mixed-use landmarks engineered for brand and performance.',
+   395→      excerptBn: 'ব্র্যান্ড ও পারফরম্যান্সের জন্য নকশাকৃত হেডকোয়ার্টার, রিটেইল গন্তব্য ও মিক্সড-ইউজ ল্যান্ডমার্ক।',
+   396→      description: 'Commercial buildings must work hard and mean something. We design headquarters, offices, retail and mixed-use developments that perform — energy, efficiency, leasing — while carrying a brand identity strong enough to anchor a skyline.',
+   397→      image: IMG.officeGlass, priceFrom: 'USD 38 / sq ft',
+   398→      features: [
+   399→        { title: 'Corporate Headquarters', desc: 'Identity-driven workplaces for 100–1,500 staff.' },
+   400→        { title: 'Retail & Showrooms', desc: 'Experiential environments that convert footfall.' },
+   401→        { title: 'Mixed-Use Developments', desc: 'Vertical neighbourhoods balancing uses and returns.' },
+   402→        { title: 'Fit-to-Suit Workplaces', desc: 'Tenant interiors with 8–14 week delivery tracks.' },
+   403→      ],
+   404→    },
+   405→    {
+   406→      slug: 'landscape', title: 'Landscape Design', titleBn: 'ল্যান্ডস্কেপ ডিজাইন', icon: 'Trees',
+   407→      excerpt: 'Gardens, courtyards and terrain design — native planting, water management and edible landscapes.',
+   408→      excerptBn: 'বাগান, কোর্টইয়ার্ড ও ভূ-নকশা — দেশি উদ্ভিদ, পানি ব্যবস্থাপনা ও ভোজ্য ল্যান্ডস্কেপ।',
+   409→      description: 'Landscape is the longest relationship a building has. We design gardens that mature over decades: native planting palettes, rainwater harvesting, shaded outdoor rooms and landscapes that produce — fruit, herbs, shade.',
+   410→      image: IMG.gardenPath, priceFrom: 'USD 12 / sq ft',
+   411→      features: [
+   412→        { title: 'Estate Gardens', desc: 'Masterplanned grounds with seasonal succession.' },
+   413→        { title: 'Courtyards & Rooftops', desc: 'Intimate green rooms in dense sites.' },
+   414→        { title: 'Water Systems', desc: 'Pools, streams and rain-harvest ecologies.' },
+   415→        { title: 'Edible Landscapes', desc: 'Orchards and kitchen gardens woven into design.' },
+   416→      ],
+   417→    },
+   418→    {
+   419→      slug: 'visualization', title: '3D Visualization', titleBn: 'থ্রিডি ভিজ্যুয়ালাইজেশন', icon: 'Boxes',
+   420→      excerpt: 'Photorealistic renders, cinematic walk-throughs and VR — see your space before it exists.',
+   421→      excerptBn: 'ফটোরিয়ালিস্টিক রেন্ডার, সিনেমাটিক ওয়াক-থ্রু ও ভিআর — নির্মাণের আগেই আপনার স্পেস দেখুন।',
+   422→      description: 'Our visualization studio turns drawings into experiences. Photorealistic stills resolve every material decision; animated walk-throughs carry clients through space and time; VR previews let owners stand inside unbuilt rooms and change finishes in real time.',
+   423→      image: IMG.render3d, priceFrom: 'USD 900 / image',
+   424→      features: [
+   425→        { title: 'Photorealistic Stills', desc: 'Exterior and interior renders with human-grade light.' },
+   426→        { title: 'Cinematic Walk-throughs', desc: '60–180 second films with sound design.' },
+   427→        { title: 'VR Previews', desc: 'Headset-ready environments with finish swapper.' },
+   428→        { title: 'Physical Models', desc: '1:100 to 1:20 craft models in our workshop.' },
+   429→      ],
+   430→    },
+   431→  ]
+   432→  for (const [i, s] of services.entries()) {
+   433→    await db.service.create({ data: { ...s, order: i, features: JSON.stringify(s.features) } })
+   434→  }
+   435→
+   436→  // ── Team ──
+   437→  const team = [
+   438→    { name: 'Ayesha Rahman', nameBn: 'আয়েশা রহমান', role: 'Founding Principal Architect', roleBn: 'প্রতিষ্ঠাতা প্রিন্সিপাল স্থপতি', photo: IMG.p2, featured: true,
+   439→      bio: 'Ayesha founded ARCHORA after a decade at leading practices in London and Singapore. Her work pursues climatic architecture with editorial calm — buildings that feel inevitable. She lectures internationally and leads the studio’s design reviews.',
+   440→      bioBn: 'লন্ডন ও সিঙ্গাপুরের শীর্ষ প্রতিষ্ঠানে এক দশকের অভিজ্ঞতার পর আয়েশা আর্কোরা প্রতিষ্ঠা করেন। তাঁর কাজ জলবায়ু-সচেতন স্থাপত্য ও শান্ত সৌন্দর্যের অনুসন্ধান।' },
+   441→    { name: 'Daniel Okafor', nameBn: 'ড্যানিয়েল ওকাফোর', role: 'Design Director, Architecture', roleBn: 'ডিজাইন ডিরেক্টর, স্থাপত্য', photo: IMG.p3, featured: true,
+   442→      bio: 'Daniel leads the architecture team across Dubai and Dhaka. Twenty years of built work spans hospitality towers, civic pavilions and private houses on three continents.',
+   443→      bioBn: 'ড্যানিয়েল দুবাই ও ঢাকার স্থাপত্য দলের নেতৃত্ব দেন। তিন মহাদেশে তাঁর নির্মিত কাজ ছড়িয়ে আছে।' },
+   444→    { name: 'Sofia Marchetti', nameBn: 'সোফিয়া মার্চেট্টি', role: 'Head of Interior Design', roleBn: 'ইন্টেরিয়র ডিজাইন প্রধান', photo: IMG.p4, featured: true,
+   445→      bio: 'Milan-trained, Sofia composes interiors like still lifes — reduced palettes, bespoke furniture, and light treated as material.',
+   446→      bioBn: 'মিলান-প্রশিক্ষিত সোফিয়া ইন্টেরিয়র সাজান স্থিরচিত্রের মতো — সংক্ষিপ্ত রং, বেশামর্জি ফার্নিচার ও উপকরণ হিসেবে আলো।' },
+   447→    { name: 'Arif Chowdhury', nameBn: 'আরিফ চৌধুরী', role: 'Technical Director', roleBn: 'টেকনিক্যাল ডিরেক্টর', photo: IMG.p1, featured: true,
+   448→      bio: 'Arif translates concept into constructible detail, leading documentation, specification and site quality for every commission.',
+   449→      bioBn: 'আরিফ ধারণাকে নির্মাণযোগ্য বিস্তারিতে রূপ দেন — ডকুমেন্টেশন, স্পেসিফিকেশন ও সাইট কোয়ালিটির নেতৃত্বে।' },
+   450→    { name: 'Priya Nair', nameBn: 'প্রিয়া নায়ার', role: 'Head of 3D Visualization', roleBn: 'থ্রিডি ভিজ্যুয়ালাইজেশন প্রধান', photo: IMG.p6,
+   451→      bio: 'Priya’s renders are indistinguishable from photography. She leads the visualization studio’s films, VR and real-time engines.',
+   452→      bioBn: 'প্রিয়ার রেন্ডার আলোকচিত্রের মতো বাস্তব। তিনি ভিজ্যুয়ালাইজেশন স্টুডিওর চলচ্চিত্র, ভিআর ও রিয়েল-টাইম ইঞ্জিনের নেতৃত্বে।' },
+   453→    { name: 'Marcus Hale', nameBn: 'মার্কাস হেল', role: 'Landscape Director', roleBn: 'ল্যান্ডস্কেপ ডিরেক্টর', photo: IMG.p5,
+   454→      bio: 'Marcus designs gardens that mature for decades — native meadows, water ecologies and shaded outdoor rooms.',
+   455→      bioBn: 'মার্কাস এমন বাগান ডিজাইন করেন যা দশকের পর দশক পরিণত হয় — দেশি ঘাস, পানি বাস্তুতন্ত্র ও ছায়া-ঘেরা বাইরের কক্ষ।' },
+   456→    { name: 'Nadia Islam', nameBn: 'নাদিয়া ইসলাম', role: 'Senior Architect, Residential', roleBn: 'সিনিয়র স্থপতি, আবাসিক', photo: IMG.p7,
+   457→      bio: 'Nadia leads the residential studio’s villa commissions, with a specialty in courtyard houses for hot-humid climates.',
+   458→      bioBn: 'নাদিয়া আবাসিক স্টুডিওর ভিলা কমিশন পরিচালনা করেন; উষ্ণ-আর্দ্র জলবায়ুর কোর্টইয়ার্ড বাড়িতে বিশেষ দক্ষতা।' },
+   459→    { name: 'Kenji Watanabe', nameBn: 'কেনজি ওয়াতানাবে', role: 'Creative Technologist', roleBn: 'ক্রিয়েটিভ টেকনোলজিস্ট', photo: IMG.p8,
+   460→      bio: 'Kenji bridges design and computation — parametric studies, environmental simulation and the studio’s digital craft pipeline.',
+   461→      bioBn: 'কেনজি ডিজাইন ও কম্পিউটেশনের সেতু — প্যারামেট্রিক গবেষণা, পরিবেশ সিমুলেশন ও স্টুডিওর ডিজিটাল পাইপলাইন।' },
+   462→  ]
+   463→  for (const [i, m] of team.entries()) {
+   464→    const { featured, bioBn, bio, ...rest } = m
+   465→    await db.teamMember.create({
+   466→      data: { ...rest, bio, bioBn, isFeatured: !!featured, order: i },
+   467→    })
+   468→  }
+   469→
+   470→  // ── Testimonials ──
+   471→  const testimonials = [
+   472→    { clientName: 'Farhan Chowdhury', clientRole: 'Chairman', clientCompany: 'Chowdhury Holdings', projectRef: 'Villa Azure Coast', rating: 5,
+   473→      quote: 'ARCHORA listened for three months before drawing a single line. The villa they delivered understands our family better than we articulated it ourselves.',
+   474→      quoteBn: 'একটি রেখা টানার আগেই তিন মাস ধরে আর্কোরা শুনেছে। তাঁরা যে ভিলা বানিয়েছে, সেটি আমাদের পরিবারকে আমাদের চেয়েও ভালো বোঝে।', featured: true },
+   475→    { clientName: 'Nusrat Jahan', clientRole: 'COO', clientCompany: 'Meridian Hotels Group', projectRef: 'Meridian Sky Hotel', rating: 5,
+   476→      quote: 'They delivered a 180,000 sq ft hotel on schedule with a design language our guests photograph every single day. RevPAR is up 34% year on year.',
+   477→      quoteBn: 'তাঁরা সময়মতো ১,৮০,০০০ বর্গফুটের হোটেল ডেলিভার করেছে — এমন ডিজাইন যা অতিথিরা প্রতিদিন ছবি তোলে। বার্ষিক RevPAR ৩৪% বেড়েছে।', featured: true },
+   478→    { clientName: 'Ravi Menon', clientRole: 'CEO', clientCompany: 'Lattice Technologies', projectRef: 'The Lattice Workspace', rating: 5,
+   479→      quote: 'Our attrition dropped the year we moved in. People arrive early to sit in the atrium. That is what architecture did for our culture.',
+   480→      quoteBn: 'নতুন ভবনে আসার পর কর্মী ছাড়ার হার কমে গেছে। মানুষ আগে এসে অ্যাট্রিয়ামে বসে। স্থাপত্য আমাদের সংস্কৃতির জন্য যা করেছে।', featured: true },
+   481→    { clientName: 'Private Client', clientRole: 'Homeowner', clientCompany: 'Casa Lumen', projectRef: 'Casa Lumen', rating: 5,
+   482→      quote: 'Every evening at five, light crosses the courtyard exactly the way Ayesha sketched it on day one. It feels like the house was always here.',
+   483→      quoteBn: 'প্রতি সন্ধ্যা পাঁচটায় আলো ঠিক সেভাবে কোর্টইয়ার্ড পার হয়, যেভাবে প্রথম দিনে আয়েশা স্কেচ করেছিলেন। মনে হয় বাড়িটি চিরকাল থেকেই এখানে ছিল।', featured: true },
+   484→    { clientName: 'Imran Khan', clientRole: 'Managing Partner', clientCompany: 'Harbour & Partners', projectRef: 'Harbour Law Offices', rating: 5,
+   485→      quote: 'Clients now walk into our office and immediately trust us with their biggest disputes. The space argues our case before we do.',
+   486→      quoteBn: 'ক্লায়েন্টরা এখন অফিসে প্রবেশ করেই আমাদের বিশ্বাস করে। স্পেস আমাদের হয়ে যুক্তি দেয়।' },
+   487→    { clientName: 'Amelia Hart', clientRole: 'Art Collector', clientCompany: 'Penthouse Oberon', projectRef: 'Penthouse Oberon', rating: 5,
+   488→      quote: 'They designed the walls around my collection, not the collection around walls. Sofia’s restraint gave my paintings room to breathe.',
+   489→      quoteBn: 'তাঁরা আমার সংগ্রহের চারপাশে দেয়াল ডিজাইন করেছে, দেয়ালের চারপাশে সংগ্রহ নয়। সোফিয়ার সংযম আমার ছবিগুলোকে নিঃশ্বাস নেওয়ার জায়গা দিয়েছে।' },
+   490→    { clientName: 'Dr. Senaka Perera', clientRole: 'Private Client', clientCompany: 'Garden of Edges', projectRef: 'Garden of Edges', rating: 5,
+   491→      quote: 'Two years on, the meadows have taken over exactly as promised. Marcus designed a garden that knows what it wants to become.',
+   492→      quoteBn: 'দুই বছর পর ঘাসের মাঠ হুবহু প্রতিশ্রুতি অনুযায়ী বিস্তৃত হয়েছে। মার্কাস এমন বাগান ডিজাইন করেছেন যা জানে সে কী হতে চায়।' },
+   493→    { clientName: 'Lena Hoffmann', clientRole: 'Director', clientCompany: 'Arc Foundation', projectRef: 'Arc Pavilion Gallery', rating: 5,
+   494→      quote: 'The first model review moved me to tears — a single 90-meter arc holding all our dreams. Construction is faithful to that promise.',
+   495→      quoteBn: 'প্রথম মডেল রিভিউতে আমি কেঁদে ফেলেছিলাম — একটাই ৯০ মিটার খিলান আমাদের সব স্বপ্ন ধরে রেখেছে। নির্মাণ সেই প্রতিশ্রুতিতে অবিচল।' },
+   496→  ]
+   497→  for (const t of testimonials) {
+   498→    const { featured, ...rest } = t
+   499→    await db.testimonial.create({ data: { ...rest, isFeatured: !!featured } })
+   500→  }
+   501→
+   502→  // ── Journal ──
+   503→  const posts = [
+   504→    {
+   505→      slug: 'designing-with-light-not-lamps', title: 'Designing with Light, Not Lamps', titleBn: 'ল্যাম্প নয়, আলো দিয়ে ডিজাইন',
+   506→      excerpt: 'Our philosophy of daylight-first interiors — and why the best room in a house should need no switch before 6pm.',
+   507→      excerptBn: 'দিনের আলোকে প্রাধান্য দেওয়া ইন্টেরিয়র দর্শন — কেন ঘরের সেরা কক্ষে সন্ধ্যা ছয়টার আগে সুইচ লাগে না।',
+   508→      category: 'Philosophy', readMinutes: 6, cover: IMG.reading,
+   509→      content: `The most expensive object in any ARCHORA interior is not the stone or the brass. It is the section of the building — the height, the depth, the orientation that lets daylight travel.\n\nWe begin every interior by mapping the sun for all four seasons. Rooms are named after their light before they are named after their function: the breakfast room faces east because morning light should fall on the table where the day begins; the library faces north because reading wants shadow, not sun.\n\nOnly after daylight is choreographed do we place a single lamp. Artificial light then becomes punctuation — a sculpture over the dining table, a wash of warmth at the entrance, a reading pool beside the chair. If a room needs many lamps before 6pm, we did not design the section correctly.\n\nThis discipline costs nothing extra. It simply demands that architects and interior designers share one drawing — and one obsession.`,
+   510→    },
+   511→    {
+   512→      slug: 'material-honesty-stone-timber-brass', title: 'Material Honesty: Stone, Timber, Brass', titleBn: 'উপকরণের সততা: পাথর, কাঠ, পিতল',
+   513→      excerpt: 'Why we specify three materials, not thirty — and how restraint ages into richness.',
+   514→      excerptBn: 'ত্রিশ নয়, তিনটি উপকরণ কেন নির্দিষ্ট করি — আর কীভাবে সংযম সময়ের সাথে সমৃদ্ধ হয়।',
+   515→      category: 'Craft', readMinutes: 5, cover: IMG.materialBoard,
+   516→      content: `A room with thirty materials is a showroom. A room with three is a home.\n\nOur material library holds thousands of samples, yet our specifications rarely exceed three families per project. One stone for floors and wet areas. One timber for all joinery. One metal for every touch — handles, switches, hinges.\n\nThe rule sounds simple; keeping it is brutal. Every temptation to add a fourth material is really an admission that the composition needs more thought, not more stuff.\n\nThe reward arrives years later. Stone wears into patina, timber darkens where hands touch, brass loses its shine and gains a story. Three materials, aging together, become a single quiet biography of a family.`,
+   517→    },
+   518→    {
+   519→      slug: 'courtyards-for-hot-humid-cities', title: 'Courtyards for Hot, Humid Cities', titleBn: 'উষ্ণ ও আর্দ্র শহরের জন্য কোর্টইয়ার্ড',
+   520→      excerpt: 'Field notes from Dhaka, Chennai and Jakarta on the oldest air-conditioning technology: the courtyard.',
+   521→      excerptBn: 'ঢাকা, চেন্নাই ও জাকার্তা থেকে প্রাচীনতম এয়ার-কন্ডিশনিং প্রযুক্তির ফিল্ড নোট: কোর্টইয়ার্ড।',
+   522→      category: 'Field Notes', readMinutes: 7, cover: IMG.courtyard,
+   523→      content: `Before compressors, cities in the tropics cooled themselves with architecture. The courtyard was the machine: a vertical chimney of moving air, a rain collector, a private sky.\n\nMeasuring three of our built courtyards across monsoon seasons taught us precise lessons. Water matters more than shade — a courtyard with a small water channel drops perceived temperature by two degrees. Height beats width — a narrow 1:2 court moves air better than a wide plaza. Cross-ventilation must be designed at furniture level, not just plan level: a louvered window behind a bed cools sleep better than any duct.\n\nWe now refuse to design a hot-humid residence without a court. It is not nostalgia. It is the most efficient machine we know.`,
+   524→    },
+   525→    {
+   526→      slug: 'the-first-meeting-what-we-ask-clients', title: 'The First Meeting: What We Ask Clients', titleBn: 'প্রথম সাক্ষাৎ: ক্লায়েন্টকে আমরা যা জিজ্ঞেস করি',
+   527→      excerpt: 'Our senior architects share the seven questions that shape every commission before a single sketch.',
+   528→      excerptBn: 'একটিও স্কেচের আগে প্রতিটি কমিশনকে রূপ দেয় এমন সাতটি প্রশ্ন — আমাদের সিনিয়র স্থপতিদের ভাষ্য।',
+   529→      category: 'Process', readMinutes: 4, cover: IMG.sketch,
+   530→      content: `1. Where does your family gather on a Sunday afternoon? — Architecture is social choreography.\n\n2. What time do you wake, and what is the first thing you want to see? — Mornings design bedrooms.\n\n3. What do you want to get rid of from your current home? — Complaints are programs in disguise.\n\n4. What must this house be able to host at its absolute maximum? — Design for the peak, live in the average.\n\n5. What will this house look like in twenty years — who grows, who leaves? — Time is the invisible client.\n\n6. What is the one view you would protect at all costs? — Every building sacrifices; choose the sacrifice consciously.\n\n7. What does luxury mean to you — in one sentence? — We have never received the same answer twice.`,
+   531→    },
+   532→    {
+   533→      slug: 'rendering-into-reality-visualization-pipeline', title: 'From Render to Reality: Our Visualization Pipeline', titleBn: 'রেন্ডার থেকে বাস্তবতা: আমাদের ভিজ্যুয়ালাইজেশন পাইপলাইন',
+   534→      excerpt: 'How a villa moves from massing model to photoreal still — and why clients cry at render reviews.',
+   535→      excerptBn: 'একটি ভিলা কীভাবে মাসিং মডেল থেকে ফটোরিয়াল স্টিলে পৌঁছায় — এবং কেন রেন্ডার রিভিউতে ক্লায়েন্টরা কাঁদেন।',
+   536→      category: 'Studio', readMinutes: 5, cover: IMG.render3d,
+   537→      content: `Week 1: massing in real-time engine. Sun study, wind study, view corridors — decisions, not images.\n\nWeek 3: material resolution. Every surface receives its true specification — the exact sandstone, the exact brass. This is where renders stop being pictures and start being previews.\n\nWeek 5: light. A render of an evening room takes eleven lighting passes before the team agrees it feels like 6:40pm.\n\nWeek 7: the human. One figure, walking naturally. Without her, spaces read as museums; with her, they become homes.\n\nThe result: by the time clients approve the final still, they have emotionally moved in. Construction is simply the house catching up with the decision they already made.`,
+   538→    },
+   539→    {
+   540→      slug: 'why-we-model-every-project-in-timber', title: 'Why We Still Model Every Project in Timber', titleBn: 'প্রতিটি প্রকল্প এখনো কেন কাঠে মডেল করি',
+   541→      excerpt: 'Inside the ARCHORA model workshop — and what a 1:100 model reveals that no screen ever will.',
+   542→      excerptBn: 'আর্কোরা মডেল ওয়ার্কশপের ভেতরে — এবং ১:১০০ মডেল কী প্রকাশ করে যা কোনো স্ক্রিন পারে না।',
+   543→      category: 'Craft', readMinutes: 4, cover: IMG.model,
+   544→      content: `Every ARCHORA commission is modeled in basswood at 1:100 before design freeze. Not for clients — for us.\n\nScreens seduce. A render can hide a dead corridor behind a beautiful camera angle. A model confesses. Hold a model to your eye at inhabitant height and the truth appears instantly: where sightlines die, where rooms feel pinched, where the plan is lying.\n\nOur workshop has produced over two hundred models. Each takes eleven days. Each has saved us from at least one irreversible mistake.\n\nThe computer tells us whether a building works. The model tells us whether it is loved.`,
+   545→    },
+   546→  ]
+   547→  const now = Date.now()
+   548→  for (const [i, p] of posts.entries()) {
+   549→    await db.blogPost.create({
+   550→      data: { ...p, publishedAt: new Date(now - i * 14 * 24 * 3600 * 1000) },
+   551→    })
+   552→  }
+   553→
+   554→  // ── Consultations ──
+   555→  const consults = [
+   556→    { ref: 'AR-C-240001', name: 'Rahim Uddin', phone: '+880 1712 345678', email: 'rahim.uddin@example.com', projectType: 'Residential Villa', propertyType: 'Private plot', size: '8,000 sq ft', location: 'Purbachal, Dhaka', budget: 'USD 400k–600k', preferredDate: '2024-07-15', message: 'Looking for a family villa with courtyard and pool. Three generations will live together.', status: 'PENDING' },
+   557→    { ref: 'AR-C-240002', name: 'Sarah Thompson', phone: '+971 50 123 4567', email: 'sarah.t@example.com', projectType: 'Interior Design', propertyType: 'Apartment', size: '2,400 sq ft', location: 'Marina, Dubai', budget: 'USD 150k–250k', preferredDate: '2024-07-20', message: 'Full renovation of a 3BR apartment. Love the Penthouse Oberon palette.', status: 'APPROVED' },
+   558→    { ref: 'AR-C-240003', name: 'Farhan Chowdhury', phone: '+880 1811 234567', email: 'client@demo.com', projectType: 'Residential Villa', propertyType: 'Private plot', size: '14,000 sq ft', location: 'Savar, Dhaka', budget: 'USD 800k+', preferredDate: '2024-08-01', message: 'Second villa project. Want to discuss the Obsidian palette for a lakeside plot.', status: 'COMPLETED' },
+   559→    { ref: 'AR-C-240004', name: 'Miguel Alvarez', phone: '+44 7700 900123', email: 'miguel.a@example.com', projectType: 'Commercial', propertyType: 'Office building', size: '30,000 sq ft', location: 'Camden, London', budget: 'USD 1.5M+', message: 'Boutique co-working HQ, 4 floors, needs façade redesign.', status: 'SCHEDULED' },
+   560→    { ref: 'AR-C-240005', name: 'Anika Das', phone: '+880 1934 567890', email: 'anika.das@example.com', projectType: '3D Visualization', propertyType: 'Existing project', size: 'N/A', location: 'Remote', budget: 'Under USD 20k', message: 'Need 8 exterior renders for a condo we are marketing.', status: 'PENDING' },
+   561→  ]
+   562→  const consultIds: Record<string, string> = {}
+   563→  for (const [i, c] of consults.entries()) {
+   564→    const row = await db.consultationRequest.create({
+   565→      data: { ...c, createdAt: new Date(now - (i + 1) * 3 * 24 * 3600 * 1000) },
+   566→    })
+   567→    consultIds[c.ref] = row.id
+   568→  }
+   569→  await db.consultationAppointment.create({
+   570→    data: {
+   571→      consultationId: consultIds['AR-C-240004'],
+   572→      scheduledAt: new Date(now + 5 * 24 * 3600 * 1000),
+   573→      mode: 'VIDEO',
+   574→      meetingNote: 'Zoom call with Miguel + facilities lead. Prepare Camden case studies.',
+   575→    },
+   576→  })
+   577→  const editor = await db.adminUser.findUnique({ where: { email: 'editor@archora.studio' } })
+   578→  await db.consultationRequest.update({ where: { id: consultIds['AR-C-240002'] }, data: { assignedToId: editor?.id, adminNotes: 'Strong lead — portfolio sent, loves Casa Lumen. Follow up Friday.' } })
+   579→
+   580→  // ── Client project + milestones + documents for demo client ──
+   581→  const cp = await db.clientProject.create({
+   582→    data: {
+   583→      clientId: demoClient.id,
+   584→      projectId: projectIds['villa-azure-coast'],
+   585→      progress: 68,
+   586→      startedAt: '2023-03-01',
+   587→      dueDate: '2024-09-30',
+   588→      milestones: {
+   589→        create: [
+   590→          { title: 'Concept Design Approval', titleBn: 'কনসেপ্ট ডিজাইন অনুমোদন', description: 'Concept, massing and budget band signed off.', status: 'COMPLETED', completedAt: '2023-04-15', order: 0 },
+   591→          { title: 'Design Development', titleBn: 'ডিজাইন ডেভেলপমেন্ট', description: 'Materials, joinery and lighting design resolved.', status: 'COMPLETED', completedAt: '2023-07-30', order: 1 },
+   592→          { title: 'Permits & Approvals', titleBn: 'অনুমতি ও অনুমোদন', description: 'RAJUK clearance and environmental permits.', status: 'COMPLETED', completedAt: '2023-10-12', order: 2 },
+   593→          { title: 'Structure Complete', titleBn: 'কাঠামো সম্পন্ন', description: 'RCC frame and cantilever steelwork topped out.', status: 'COMPLETED', completedAt: '2024-03-20', order: 3 },
+   594→          { title: 'Facade & MEP Fit-out', titleBn: 'ফ্যাসাদ ও এমইপি ফিট-আউট', description: 'Stone cladding, glazing and services installation.', status: 'IN_PROGRESS', dueDate: '2024-08-15', order: 4 },
+   595→          { title: 'Interior Fit-out', titleBn: 'ইন্টেরিয়র ফিট-আউট', description: 'Joinery, kitchen, baths and final styling.', status: 'PENDING', dueDate: '2024-09-20', order: 5 },
+   596→          { title: 'Handover', titleBn: 'হস্তান্তর', description: 'Snagging, client orientation and key handover.', status: 'PENDING', dueDate: '2024-09-30', order: 6 },
+   597→        ],
+   598→      },
+   599→      documents: {
+   600→        create: [
+   601→          { name: 'Villa Azure Coast — Concept Design Report.pdf', url: '/api/media/file/sample-concept.pdf', type: 'PDF' },
+   602→          { name: 'Facade Stone Specification.pdf', url: '/api/media/file/sample-facade.pdf', type: 'PDF' },
+   603→          { name: 'Progress Report — June 2024.pdf', url: '/api/media/file/sample-progress.pdf', type: 'PDF' },
+   604→        ],
+   605→      },
+   606→    },
+   607→  })
+   608→
+   609→  // ── Quotations for demo client ──
+   610→  const q1 = await db.quotation.create({
+   611→    data: {
+   612→      quoteNumber: 'AR-Q-2024-001',
+   613→      clientId: demoClient.id,
+   614→      consultationId: consultIds['AR-C-240003'],
+   615→      projectId: projectIds['villa-azure-coast'],
+   616→      title: 'Villa Azure Coast — Full Architectural & Interior Scope',
+   617→      projectScope: 'Complete architectural design, interior design and landscape supervision for a 12,400 sq ft cliff-edge villa including infinity pool and 1.2 acre coastal garden.',
+   618→      timeline: '14 months from design freeze to handover',
+   619→      validUntil: new Date(now + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10),
+   620→      status: 'SENT',
+   621→      currency: 'USD',
+   622→      terms: '1. 40% advance on acceptance, 30% at design freeze, 30% monthly against milestones.\n2. Fees include two major revisions per stage; additional revisions billed at USD 120/hour.\n3. Third-party fees (permits, consultants) are billed at cost.\n4. This proposal is valid until the date stated above.\n5. All intellectual property transfers to the client upon full payment.',
+   623→      noteToClient: 'Farhan — the team is genuinely excited about the lakeside concept. This proposal reflects the full scope we discussed on Tuesday. Ayesha has reserved studio capacity for a September start.',
+   624→      accessToken: 'qt-demo-azure-coast-2024',
+   625→      sentAt: new Date(now - 6 * 24 * 3600 * 1000),
+   626→      items: {
+   627→        create: [
+   628→          { description: 'Architectural Design — Full Scope', detail: 'Concept → construction documentation → site administration', quantity: 1, unit: 'lot', unitPrice: 168000, order: 0 },
+   629→          { description: 'Interior Design & Styling', detail: 'All interiors, bespoke furniture coordination, final dress', quantity: 12400, unit: 'sq ft', unitPrice: 11, order: 1 },
+   630→          { description: 'Landscape Design', detail: 'Coastal garden, pool deck, native planting plan', quantity: 1, unit: 'lot', unitPrice: 42000, order: 2 },
+   631→          { description: '3D Visualization Package', detail: '10 stills + 1 cinematic walk-through', quantity: 1, unit: 'lot', unitPrice: 14500, order: 3 },
+   632→        ],
+   633→      },
+   634→    },
+   635→  })
+   636→  // totals
+   637→  const sub1 = 168000 + 12400 * 11 + 42000 + 14500
+   638→  await db.quotation.update({ where: { id: q1.id }, data: { subtotal: sub1, taxRate: 5, discount: 15000, total: sub1 * 1.05 - 15000 } })
+   639→
+   640→  const q2 = await db.quotation.create({
+   641→    data: {
+   642→      quoteNumber: 'AR-Q-2024-002',
+   643→      clientId: demoClient.id,
+   644→      title: 'Penthouse Interior — Chattogram Residence',
+   645→      projectScope: 'Interior design for a 4,500 sq ft penthouse including custom furniture and art hanging plan.',
+   646→      timeline: '6 months',
+   647→      validUntil: new Date(now - 10 * 24 * 3600 * 1000).toISOString().slice(0, 10),
+   648→      status: 'ACCEPTED',
+   649→      currency: 'USD',
+   650→      terms: '1. 40% advance on acceptance.\n2. Validity as stated.',
+   651→      noteToClient: 'Delighted to have this on the boards. Kick-off scheduled with Sofia.',
+   652→      accessToken: 'qt-demo-penthouse-2024',
+   653→      sentAt: new Date(now - 80 * 24 * 3600 * 1000),
+   654→      respondedAt: new Date(now - 75 * 24 * 3600 * 1000),
+   655→      items: {
+   656→        create: [
+   657→          { description: 'Interior Design & Styling', detail: 'Full penthouse scope', quantity: 4500, unit: 'sq ft', unitPrice: 14, order: 0 },
+   658→          { description: 'Bespoke Furniture Package', detail: '12 pieces, craft production', quantity: 1, unit: 'lot', unitPrice: 38000, order: 1 },
+   659→        ],
+   660→      },
+   661→    },
+   662→  })
+   663→  const sub2 = 4500 * 14 + 38000
+   664→  await db.quotation.update({ where: { id: q2.id }, data: { subtotal: sub2, taxRate: 5, discount: 0, total: sub2 * 1.05 } })
+   665→
+   666→  // ── Notifications ──
+   667→  await db.notification.createMany({
+   668→    data: [
+   669→      { clientId: demoClient.id, audience: 'CLIENT', title: 'Facade works ahead of schedule', body: 'Stone cladding on the west elevation is complete. East elevation starts Monday.', type: 'MILESTONE', link: '#/client', createdAt: new Date(now - 2 * 24 * 3600 * 1000) },
+   670→      { clientId: demoClient.id, audience: 'CLIENT', title: 'New proposal ready for review', body: 'AR-Q-2024-001 — Villa Azure Coast full scope proposal is awaiting your review.', type: 'QUOTATION', link: `#/quotation/qt-demo-azure-coast-2024`, createdAt: new Date(now - 6 * 24 * 3600 * 1000) },
+   671→      { clientId: demoClient.id, audience: 'CLIENT', title: 'Document added', body: 'Progress Report — June 2024 is now available in your documents.', type: 'INFO', link: '#/client', createdAt: new Date(now - 8 * 24 * 3600 * 1000) },
+   672→      { clientId: client2.id, audience: 'CLIENT', title: 'Welcome to ARCHORA Client Portal', body: 'Your Meridian Sky Hotel archive is available.', type: 'INFO' },
+   673→      { audience: 'ADMIN', title: 'New consultation request AR-C-240001', body: 'Rahim Uddin — Residential Villa — Purbachal, Dhaka', type: 'INFO' },
+   674→    ],
+   675→  })
+   676→
+   677→  // ── Website settings ──
+   678→  await db.websiteSettings.createMany({
+   679→    data: [
+   680→      { key: 'heroTitle', value: 'Spaces Designed to Inspire.' },
+   681→      { key: 'heroSubtitle', value: 'ARCHORA is an international architecture and interior design studio crafting luxury residences, commercial landmarks and timeless interiors across three continents.' },
+   682→      { key: 'heroImage', value: IMG.heroVilla },
+   683→      { key: 'aboutHeadline', value: 'We do not decorate space. We compose it.' },
+   684→      { key: 'contactEmail', value: 'studio@archora.design' },
+   685→      { key: 'contactPhone', value: '+880 1711 000 000' },
+   686→      { key: 'contactAddress', value: 'House 27, Road 11, Banani, Dhaka 1213' },
+   687→      { key: 'seoTitle', value: 'ARCHORA — Spaces Designed to Inspire.' },
+   688→      { key: 'seoDescription', value: 'International architecture & interior design studio. Luxury villas, commercial landmarks and bespoke interiors.' },
+   689→      { key: 'logoText', value: 'ARCHORA' },
+   690→    ],
+   691→  })
+   692→
+   693→  // ── Media library ──
+   694→  const { ALL_IMAGES } = await import('../src/lib/images')
+   695→  for (const url of ALL_IMAGES) {
+   696→    await db.mediaLibrary.upsert({
+   697→      where: { url },
+   698→      create: { url, title: url.split('/').pop()?.split('?')[0] || 'image', source: 'URL' },
+   699→      update: {},
+   700→    })
+   701→  }
+   702→
+   703→  await db.activityLog.create({
+   704→    data: { action: 'SEED_COMPLETED', entity: 'System', detail: 'Initial demo dataset', userEmail: 'system@archora.studio' },
+   705→  })
+   706→
+   707→  console.log('✓ Seed complete:')
+   708→  console.log(`  Projects: ${projects.length} | Services: ${services.length} | Team: ${team.length}`)
+   709→  console.log(`  Testimonials: ${testimonials.length} | Posts: ${posts.length} | Consultations: ${consults.length}`)
+   710→  console.log(`  Clients: 2 | Quotations: 2 | Admins: 2`)
+   711→  console.log('  Admin login: admin@archora.studio / Archora@2024')
+   712→  console.log('  Client login: client@demo.com / demo1234')
+   713→  console.log(`  Secure quote link: #/quotation/qt-demo-azure-coast-2024`)
+   714→}
+   715→
+   716→main()
+   717→  .catch((e) => {
+   718→    console.error(e)
+   719→    process.exit(1)
+   720→  })
+   721→  .finally(() => db.$disconnect())
+   722→

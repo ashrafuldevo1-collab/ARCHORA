@@ -1,0 +1,1126 @@
+     1→'use client'
+     2→
+     3→import type { ReactNode } from 'react'
+     4→import { Mail, Linkedin, MapPin, Phone } from 'lucide-react'
+     5→import { cn } from '@/lib/utils'
+     6→import {
+     7→  Reveal, Eyebrow, ArrowLink, GoldButton, Counter, PageLoader, EmptyState,
+     8→} from '@/components/app/primitives'
+     9→import { useProjects, useServices, useTeam, useSettings } from '@/lib/hooks'
+    10→import { useApp } from '@/lib/store'
+    11→import { useT } from '@/lib/i18n'
+    12→import { IMG } from '@/lib/images'
+    13→
+    14→// ─────────────────── Local helpers ───────────────────
+    15→
+    16→type Lang = 'en' | 'bn'
+    17→
+    18→function pick(lang: Lang, en?: string | null, bn?: string | null): string {
+    19→  return lang === 'bn' && bn ? bn : en ?? ''
+    20→}
+    21→
+    22→function Container({ children, className }: { children: ReactNode; className?: string }) {
+    23→  return <div className={cn('max-w-[1440px] mx-auto px-5 md:px-10', className)}>{children}</div>
+    24→}
+    25→
+    26→// Shared inline PageHero (not exported)
+    27→function PageHero({ image, eyebrow, title, desc }: { image: string; eyebrow: string; title: string; desc?: string }) {
+    28→  return (
+    29→    <section className="relative h-[52vh] min-h-[380px] overflow-hidden">
+    30→      <div className="absolute inset-0">
+    31→        {/* eslint-disable-next-line @next/next/no-img-element */}
+    32→        <img src={image} alt={title} loading="lazy" className="kenburns w-full h-full object-cover" />
+    33→      </div>
+    34→      <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/55 to-charcoal/25" />
+    35→      <div className="absolute inset-x-0 bottom-0">
+    36→        <Container className="pb-12 md:pb-16">
+    37→          <Reveal>
+    38→            <p className="eyebrow text-gold-soft">{eyebrow}</p>
+    39→          </Reveal>
+    40→          <Reveal delay={0.08}>
+    41→            <h1 className="font-display text-5xl md:text-7xl font-light leading-[1.05] tracking-tight text-ivory mt-4">
+    42→              {title}
+    43→            </h1>
+    44→          </Reveal>
+    45→          {desc && (
+    46→            <Reveal delay={0.16}>
+    47→              <p className="mt-4 max-w-2xl text-base md:text-lg leading-relaxed text-ivory/80">{desc}</p>
+    48→            </Reveal>
+    49→          )}
+    50→        </Container>
+    51→      </div>
+    52→    </section>
+    53→  )
+    54→}
+    55→
+    56→// ─────────────────── Static editorial content ───────────────────
+    57→
+    58→const STORY_PARAS: { en: string; bn: string }[] = [
+    59→  {
+    60→    en: 'ARCHORA was founded in Dhaka in 2004 by a small group of architects who believed a building should grow from its site — its climate, its light, its craft traditions — rather than be imposed upon it. The first commissions were courtyard houses in the old city, built brick by brick with local masons.',
+    61→    bn: 'আর্কোরা ২০০৪ সালে ঢাকায় কয়েকজন স্থপতির হাতে প্রতিষ্ঠিত হয়, যাদের বিশ্বাস ছিল — একটি স্থাপনা তার জায়গা থেকেই জন্মানো উচিত: জলবায়ু, আলো আর কারুশিল্পের ঐতিহ্য থেকে; ওপর থেকে চাপিয়ে দেওয়া নয়। প্রথম কাজগুলো ছিল পুরনো শহরের উঠানঘর — স্থানীয় রাজমিস্ত্রিদের সাথে ইটে ইটে গড়া।',
+    62→  },
+    63→  {
+    64→    en: 'Two decades on, the studio works across three continents from Dhaka, Dubai and London. More than 240 completed projects — residences, workplaces, cultural buildings and destinations — carry the same conviction: patience, material honesty and quiet detail produce spaces of lasting value.',
+    65→    bn: 'দুই দশক পরে, ঢাকা, দুবাই ও লন্ডন — তিন মহাদেশ জুড়ে স্টুডিও কাজ করছে। ২৪০টির বেশি সম্পন্ন প্রকল্প — বাসভবন, কর্মক্ষেত্র, সাংস্কৃতিক স্থাপনা ও গন্তব্য — একই বিশ্বাস বহন করে: ধৈর্য, উপকরণের সততা আর নিঃশব্দ খুঁটিনাটি থেকেই স্থায়ী মূল্যের স্পেস তৈরি হয়।',
+    66→  },
+    67→]
+    68→
+    69→const VALUES: { titleEn: string; titleBn: string; descEn: string; descBn: string }[] = [
+    70→  {
+    71→    titleEn: 'Material Honesty',
+    72→    titleBn: 'উপকরণের সততা',
+    73→    descEn: 'Stone reads as stone, timber as timber. We specify materials that age with dignity and carry the memory of how they were made.',
+    74→    descBn: 'পাথর পাথরের মতোই থাকুক, কাঠ কাঠের মতোই। আমরা এমন উপকরণ বাছি, যা মর্যাদা নিয়ে বয়স বাড়ে এবং নিজের নির্মাণের স্মৃতি বহন করে।',
+    75→  },
+    76→  {
+    77→    titleEn: 'Climatic Design',
+    78→    titleBn: 'জলবায়ুভিত্তিক নকশা',
+    79→    descEn: 'Every project begins with sun paths and prevailing winds. Shade, cross-ventilation and thermal mass do the quiet work of comfort.',
+    80→    descBn: 'প্রতিটি প্রকল্প শুরু হয় সূর্যপথ ও প্রবাহিত বাতাসের গবেষণা দিয়ে। ছায়া, আড়াআড়ি বাতাস আর তাপ-ধারণ নীরবে আরামের কাজ করে।',
+    81→  },
+    82→  {
+    83→    titleEn: 'Craft over Convenience',
+    84→    titleBn: 'সুবিধার চেয়ে কারুশিল্প',
+    85→    descEn: 'We would rather spend a month perfecting one stair balustrade than a week sourcing ornament. Detail is our only ornament.',
+    86→    descBn: 'এক সপ্তাহে কেনা অলংকারের চেয়ে এক মাসে নিখুঁত সিঁড়ির বার — আমরা প্রথমটাই বেছে নিই। খুঁটিনাটিই আমাদের একমাত্র অলংকার।',
+    87→  },
+    88→]
+    89→
+    90→const TIMELINE: { year: string; en: string; bn: string }[] = [
+    91→  {
+    92→    year: '2004',
+    93→    en: 'ARCHORA is founded in Dhaka. The first commissions are courtyard houses, built brick by brick with local masons.',
+    94→    bn: 'ঢাকায় আর্কোরার যাত্রা শুরু। প্রথম কাজগুলো ছিল স্থানীয় রাজমিস্ত্রিদের সাথে ইটে ইটে গড়া উঠানঘর।',
+    95→  },
+    96→  {
+    97→    year: '2011',
+    98→    en: 'The Dubai studio opens and the first Gulf commissions begin — desert houses shaped by shade and wind.',
+    99→    bn: 'দুবাই স্টুডিও চালু হয়; ছায়া ও বাতাসে গড়া প্রথম মরু-বাসভবনের কাজ শুরু।',
+   100→  },
+   101→  {
+   102→    year: '2016',
+   103→    en: 'A London studio is established, bringing European cultural and workplace projects into the practice.',
+   104→    bn: 'লন্ডন স্টুডিও প্রতিষ্ঠিত হয়; ইউরোপীয় সাংস্কৃতিক ও কর্মক্ষেত্রের প্রকল্প যুক্ত হয়।',
+   105→  },
+   106→  {
+   107→    year: '2019',
+   108→    en: 'The studio delivers its 100th project — the Meridian Library — and grows past forty architects.',
+   109→    bn: 'স্টুডিও ১০০তম প্রকল্প — মেরিডিয়ান লাইব্রেরি — সম্পন্ন করে; দল বাড়ে চল্লিশির বেশি স্থপতিতে।',
+   110→  },
+   111→  {
+   112→    year: '2024',
+   113→    en: 'The Obsidian Retreat is underway in the hills — the most ambitious construction the studio has yet attempted.',
+   114→    bn: 'পাহাড়ে অবসিডিয়ান রিট্রিট নির্মাণাধীন — এ পর্যন্ত স্টুডিওর সবচেয়ে উচ্চাকাঙ্ক্ষী নির্মাণ।',
+   115→  },
+   116→]
+   117→
+   118→const STATS: { value: number; suffix: string; key: string }[] = [
+   119→  { value: 20, suffix: '+', key: 'stat.years' },
+   120→  { value: 240, suffix: '', key: 'stat.projects' },
+   121→  { value: 18, suffix: '', key: 'stat.awards' },
+   122→  { value: 12, suffix: '', key: 'stat.countries' },
+   123→  { value: 98, suffix: '%', key: 'stat.satisfaction' },
+   124→]
+   125→
+   126→const OFFICES: { cityEn: string; cityBn: string; img: string; address: string; phone: string; email: string }[] = [
+   127→  {
+   128→    cityEn: 'Dhaka',
+   129→    cityBn: 'ঢাকা',
+   130→    img: IMG.courtyard,
+   131→    address: 'House 27, Road 11, Banani, Dhaka 1213, Bangladesh',
+   132→    phone: '+880 2 5566 7700',
+   133→    email: 'dhaka@archora.design',
+   134→  },
+   135→  {
+   136→    cityEn: 'Dubai',
+   137→    cityBn: 'দুবাই',
+   138→    img: IMG.tower,
+   139→    address: 'Unit 704, Alserkal Avenue, Al Quoz 1, Dubai, UAE',
+   140→    phone: '+971 4 338 2200',
+   141→    email: 'dubai@archora.design',
+   142→  },
+   143→  {
+   144→    cityEn: 'London',
+   145→    cityBn: 'লন্ডন',
+   146→    img: IMG.minimal,
+   147→    address: '14 Wenlock Road, Hoxton, London N1 7SL, United Kingdom',
+   148→    phone: '+44 20 7946 0810',
+   149→    email: 'london@archora.design',
+   150→  },
+   151→]
+   152→
+   153→const CAPABILITIES: { titleEn: string; titleBn: string; descEn: string; descBn: string; img: string }[] = [
+   154→  {
+   155→    titleEn: 'Concept Design',
+   156→    titleBn: 'ধারণা নকশা',
+   157→    descEn: 'Narratives, massing and site strategies distilled into one clear architectural idea.',
+   158→    descBn: 'গল্প, গাঠনিক আয়তন ও সাইট কৌশল — একটি স্পষ্ট স্থাপত্য-ভাবনায় পরিণত।',
+   159→    img: IMG.blueprint,
+   160→  },
+   161→  {
+   162→    titleEn: 'Technical Documentation',
+   163→    titleBn: 'কারিগরি ডকুমেন্টেশন',
+   164→    descEn: 'Permit sets, details and specifications prepared to international standards.',
+   165→    descBn: 'আন্তর্জাতিক মানে পারমিট ড্রয়িং, ডিটেইল ও স্পেসিফিকেশন।',
+   166→    img: IMG.drafting,
+   167→  },
+   168→  {
+   169→    titleEn: 'Interior Studio',
+   170→    titleBn: 'ইন্টেরিয়র স্টুডিও',
+   171→    descEn: 'Furniture, lighting and finishes composed as one continuous gesture.',
+   172→    descBn: 'ফার্নিচার, লাইটিং ও ফিনিশ — এক ধারাবাহিক ভঙ্গিতে রচিত।',
+   173→    img: IMG.livingGold,
+   174→  },
+   175→  {
+   176→    titleEn: 'Visualization Lab',
+   177→    titleBn: 'ভিজ্যুয়ালাইজেশন ল্যাব',
+   178→    descEn: 'Physically accurate imagery and film that let clients inhabit the future.',
+   179→    descBn: 'ভৌতভাবে নির্ভুল চিত্র ও ফিল্ম — ক্লায়েন্ট ভবিষ্যতে বসবাস করে দেখতে পান।',
+   180→    img: IMG.render3d,
+   181→  },
+   182→  {
+   183→    titleEn: 'Model Workshop',
+   184→    titleBn: 'মডেল ওয়ার্কশপ',
+   185→    descEn: 'Hand-built study models at every scale, from massing to joinery.',
+   186→    descBn: 'প্রতিটি স্কেলে হাতে গড়া স্টাডি মডেল — গাঠনিক আয়তন থেকে কাজুবি পর্যন্ত।',
+   187→    img: IMG.model,
+   188→  },
+   189→  {
+   190→    titleEn: 'Landscape Studio',
+   191→    titleBn: 'ল্যান্ডস্কেপ স্টুডিও',
+   192→    descEn: 'Gardens, courtyards and ground planes designed as extensions of the plan.',
+   193→    descBn: 'বাগান, উঠান ও ভূমি — পরিকল্পনারই সম্প্রসারণ হিসেবে নকশা।',
+   194→    img: IMG.gardenPath,
+   195→  },
+   196→]
+   197→
+   198→const AWARDS: { year: string; en: string; bn: string }[] = [
+   199→  { year: '2024', en: 'World Architecture Community Award', bn: 'ওয়ার্ল্ড আর্কিটেকচার কমিউনিটি অ্যাওয়ার্ড' },
+   200→  { year: '2023', en: 'IDEB Excellence Award', bn: 'আইডিইবি এক্সিলেন্স অ্যাওয়ার্ড' },
+   201→  { year: '2022', en: 'AXA Design Merit', bn: 'এক্সএ ডিজাইন মেরিট' },
+   202→  { year: '2021', en: 'Rethinking The Future Award', bn: 'রিথিংকিং দ্য ফিউচার অ্যাওয়ার্ড' },
+   203→]
+   204→
+   205→const PHASES: { num: string; titleEn: string; titleBn: string; durEn: string; durBn: string; descEn: string; descBn: string }[] = [
+   206→  {
+   207→    num: '01',
+   208→    titleEn: 'Discovery & Listening',
+   209→    titleBn: 'আবিষ্কার ও শোনা',
+   210→    durEn: '2–3 Weeks',
+   211→    durBn: '২–৩ সপ্তাহ',
+   212→    descEn: 'Site visits, client interviews, brief writing. We listen before we draw — the first sketch comes only after we understand how you live and what the land asks for.',
+   213→    descBn: 'সাইট পরিদর্শন, ক্লায়েন্টের সাথে কথা, প্রয়োজনের প্রতিবেদন। আঁকার আগে আমরা শুনি — আপনার জীবনযাত্রা আর জায়গার চাহিদা না বুঝে প্রথম স্কেচ ওঠে না।',
+   214→  },
+   215→  {
+   216→    num: '02',
+   217→    titleEn: 'Concept Composition',
+   218→    titleBn: 'ধারণা রচনা',
+   219→    durEn: '4–6 Weeks',
+   220→    durBn: '৪–৬ সপ্তাহ',
+   221→    descEn: 'Narrative, massing, feasibility. One clear architectural idea is tested against budget, regulation and climate before any detail is drawn.',
+   222→    descBn: 'গল্প, গাঠনিক আয়তন, কার্যকারিতা। কোনো খুঁটিনাটি আঁকার আগেই একটি স্পষ্ট স্থাপত্য-ভাবনা বাজেট, নিয়মকানুন আর জলবায়ুর মাপকাঠিতে যাচাই হয়।',
+   223→  },
+   224→  {
+   225→    num: '03',
+   226→    titleEn: 'Design Development',
+   227→    titleBn: 'ডিজাইন উন্নয়ন',
+   228→    durEn: '8–12 Weeks',
+   229→    durBn: '৮–১২ সপ্তাহ',
+   230→    descEn: 'Materials, structure, MEP coordination. The concept matures into architecture — structure, services and materiality resolved together, never in isolation.',
+   231→    descBn: 'উপকরণ, কাঠামো, সেবা-সমন্বয়। ভাবনাটি পাকা হয়ে স্থাপত্যে রূপ নেয় — কাঠামো, সেবা আর উপকরণ একসাথে, কখনো আলাদাভাবে নয়।',
+   232→  },
+   233→  {
+   234→    num: '04',
+   235→    titleEn: 'Documentation & Approvals',
+   236→    titleBn: 'ডকুমেন্টেশন ও অনুমোদন',
+   237→    durEn: '6–8 Weeks',
+   238→    durBn: '৬–৮ সপ্তাহ',
+   239→    descEn: 'Permit drawings, specifications, BOQ. Complete, coordinated documents and authority approvals — nothing is left to chance on site.',
+   240→    descBn: 'পারমিট ড্রয়িং, স্পেসিফিকেশন, বিওকিউ। সম্পূর্ণ ও সমন্বিত কাগজপত্র আর কর্তৃপক্ষের অনুমোদন — সাইটে কিছুই আকস্মিক থাকবে না।',
+   241→  },
+   242→  {
+   243→    num: '05',
+   244→    titleEn: 'Craft & Construction',
+   245→    titleBn: 'কারুশিল্প ও নির্মাণ',
+   246→    durEn: 'Build Duration',
+   247→    durBn: 'নির্মাণকাল',
+   248→    descEn: 'Site administration weekly, quality control throughout. Our architects walk the site every week; craft is verified against drawings, never assumed.',
+   249→    descBn: 'প্রতি সপ্তাহে সাইট পরিচালনা, সারাবেলায় মাননিয়ন্ত্রণ। আমাদের স্থপতিরা প্রতি সপ্তাহে সাইটে যান; কারুশিল্প ড্রয়িংয়ের সাথে মিলিয়ে যাচাই হয় — ধরে নেওয়া হয় না।',
+   250→  },
+   251→  {
+   252→    num: '06',
+   253→    titleEn: 'Styling & Handover',
+   254→    titleBn: 'স্টাইলিং ও হস্তান্তর',
+   255→    durEn: '2 Weeks',
+   256→    durBn: '২ সপ্তাহ',
+   257→    descEn: 'Final dress, snagging, orientation. The building is styled, snagged and handed over — with orientation for the people who will live and work in it.',
+   258→    descBn: 'চূড়ান্ত সাজসজ্জা, ত্রুটি-তালিকা, ব্যবহারনির্দেশনা। স্থাপনা সাজানো, পরীক্ষিত ও হস্তান্তর করা হয় — যারা সেখানে বাস করবেন তাদের জন্য প্রস্তুত করে।',
+   259→  },
+   260→]
+   261→
+   262→const FAMILIES: { idx: string; titleEn: string; titleBn: string; descEn: string; descBn: string; img: string; swatches: string[] }[] = [
+   263→  {
+   264→    idx: '01',
+   265→    titleEn: 'Stone',
+   266→    titleBn: 'পাথর',
+   267→    descEn: 'Marble, travertine, terrazzo and regional stone — chosen for veining, porosity and how each surface takes the light of its site.',
+   268→    descBn: 'মার্বেল, ট্রাভার্টিন, টেরাজো ও আঞ্চলিক পাথর — শিরা, ছিদ্রতা আর প্রতিটি সাইটের আলো ধারণের ভঙ্গি দেখে নির্বাচিত।',
+   269→    img: IMG.marbleBath,
+   270→    swatches: [IMG.marbleBath, IMG.bathMarble, IMG.bathLux, IMG.concrete],
+   271→  },
+   272→  {
+   273→    idx: '02',
+   274→    titleEn: 'Timber',
+   275→    titleBn: 'কাঠ',
+   276→    descEn: 'Oak, walnut, teak and engineered boards finished with oils, not lacquers — surfaces that warm with touch and time.',
+   277→    descBn: 'ওক, আখরোট, সেগুন ও ইঞ্জিনিয়ার্ড বোর্ড — ল্যাকার নয়, তেলে সমাপ্ত; স্পর্শ ও সময়ে উষ্ণ হয়ে ওঠা পৃষ্ঠ।',
+   278→    img: IMG.kitchenWood,
+   279→    swatches: [IMG.kitchenWood, IMG.stairs, IMG.interiorWarm, IMG.hallway],
+   280→  },
+   281→  {
+   282→    idx: '03',
+   283→    titleEn: 'Metal & Glass',
+   284→    titleBn: 'ধাতু ও কাচ',
+   285→    descEn: 'Bronze, blackened steel and low-iron glass — precise junctions where weight meets lightness.',
+   286→    descBn: 'ব্রোঞ্জ, কালো ইস্পাত ও লো-আয়রন কাচ — যেখানে ভার আর হালকাতা নিখুঁতভাবে মেলে।',
+   287→    img: IMG.stair,
+   288→    swatches: [IMG.stair, IMG.lines, IMG.archDetail, IMG.facade1],
+   289→  },
+   290→  {
+   291→    idx: '04',
+   292→    titleEn: 'Textile',
+   293→    titleBn: 'বস্ত্র',
+   294→    descEn: 'Linen, wool and bouclé in mineral tones — acoustic softness layered quietly over architecture.',
+   295→    descBn: 'মিনারেল রঙের লিনেন, উল ও বুক্লে — স্থাপত্যের ওপর নীরবে বিছানো শব্দ-নিয়ন্ত্রণকারী নরম স্তর।',
+   296→    img: IMG.softInterior,
+   297→    swatches: [IMG.softInterior, IMG.loungeNeutral, IMG.interiorClass, IMG.reading],
+   298→  },
+   299→]
+   300→
+   301→// ─────────────────── 1. AboutView ───────────────────
+   302→
+   303→export function AboutView() {
+   304→  const t = useT()
+   305→  const lang = useApp((s) => s.lang)
+   306→  const { navigate } = useApp()
+   307→  const { data: settings } = useSettings()
+   308→  const headline = settings?.aboutHeadline || t('home.philosophy.title')
+   309→
+   310→  return (
+   311→    <div>
+   312→      <PageHero
+   313→        image={IMG.atrium}
+   314→        eyebrow={lang === 'bn' ? 'আর্কোরা সম্পর্কে' : 'About ARCHORA'}
+   315→        title={t('about.title')}
+   316→        desc={t('brand.tagline')}
+   317→      />
+   318→
+   319→      {/* Story */}
+   320→      <section className="pt-24 pb-24 md:pb-32">
+   321→        <Container>
+   322→          <div className="grid md:grid-cols-12 gap-10 md:gap-16">
+   323→            <div className="md:col-span-7">
+   324→              <Reveal>
+   325→                <Eyebrow>{lang === 'bn' ? 'আমাদের গল্প' : 'Our Story'}</Eyebrow>
+   326→              </Reveal>
+   327→              <Reveal delay={0.08}>
+   328→                <h2 className="font-display text-4xl md:text-5xl font-light leading-[1.12] tracking-tight text-foreground mt-6">
+   329→                  {headline}
+   330→                </h2>
+   331→              </Reveal>
+   332→            </div>
+   333→            <div className="md:col-span-5 md:pt-16">
+   334→              {STORY_PARAS.map((p, i) => (
+   335→                <Reveal key={i} delay={0.12 + i * 0.08}>
+   336→                  <p className="text-base md:text-lg leading-relaxed text-muted-foreground mb-6">{lang === 'bn' ? p.bn : p.en}</p>
+   337→                </Reveal>
+   338→              ))}
+   339→              <Reveal delay={0.3}>
+   340→                <div className="w-16 border-t border-gold" />
+   341→              </Reveal>
+   342→            </div>
+   343→          </div>
+   344→        </Container>
+   345→      </section>
+   346→
+   347→      {/* Numbers band */}
+   348→      <section className="bg-charcoal py-20 md:py-28">
+   349→        <Container>
+   350→          <Reveal>
+   351→            <p className="eyebrow text-gold-soft">{lang === 'bn' ? 'সংখ্যায় আমাদের স্টুডিও' : 'The Studio in Numbers'}</p>
+   352→          </Reveal>
+   353→          <div className="grid grid-cols-2 md:grid-cols-5 gap-x-8 gap-y-12 mt-12">
+   354→            {STATS.map((s, i) => (
+   355→              <Reveal key={s.key} delay={i * 0.08}>
+   356→                <p className="font-display text-5xl md:text-6xl font-light text-ivory leading-none">
+   357→                  <Counter value={s.value} suffix={s.suffix} />
+   358→                </p>
+   359→                <p className="eyebrow text-gold-soft mt-4">{t(s.key)}</p>
+   360→              </Reveal>
+   361→            ))}
+   362→          </div>
+   363→        </Container>
+   364→      </section>
+   365→
+   366→      {/* Values */}
+   367→      <section className="py-24 md:py-32">
+   368→        <Container>
+   369→          <Reveal>
+   370→            <Eyebrow>{lang === 'bn' ? 'আমরা যা বিশ্বাস করি' : 'What We Believe'}</Eyebrow>
+   371→          </Reveal>
+   372→          <div className="grid md:grid-cols-3 gap-12 md:gap-16 mt-14">
+   373→            {VALUES.map((v, i) => (
+   374→              <Reveal key={v.titleEn} delay={i * 0.1}>
+   375→                <div className="border-t border-gold pt-8">
+   376→                  <h3 className="font-display text-2xl font-light text-foreground">{lang === 'bn' ? v.titleBn : v.titleEn}</h3>
+   377→                  <p className="mt-4 text-sm md:text-base leading-relaxed text-muted-foreground">{lang === 'bn' ? v.descBn : v.descEn}</p>
+   378→                </div>
+   379→              </Reveal>
+   380→            ))}
+   381→          </div>
+   382→        </Container>
+   383→      </section>
+   384→
+   385→      {/* Timeline */}
+   386→      <section className="py-24 md:py-32 bg-ivory-deep/50 dark:bg-secondary/30">
+   387→        <Container>
+   388→          <div className="grid md:grid-cols-12 gap-10 md:gap-16">
+   389→            <div className="md:col-span-4">
+   390→              <Reveal>
+   391→                <Eyebrow>{lang === 'bn' ? 'মাইলফলক' : 'Milestones'}</Eyebrow>
+   392→              </Reveal>
+   393→              <Reveal delay={0.08}>
+   394→                <h2 className="font-display text-4xl md:text-5xl font-light leading-[1.12] tracking-tight text-foreground mt-6">
+   395→                  {lang === 'bn' ? 'পাঁচ অধ্যায়ে বিশ বছর' : 'Twenty years in five chapters'}
+   396→                </h2>
+   397→              </Reveal>
+   398→            </div>
+   399→            <div className="md:col-span-8">
+   400→              <div className="border-l border-gold/40 pl-8 space-y-12">
+   401→                {TIMELINE.map((item, i) => (
+   402→                  <Reveal key={item.year} delay={i * 0.06}>
+   403→                    <div className="relative">
+   404→                      <span className="absolute -left-[37px] top-2 h-2.5 w-2.5 bg-gold rounded-sm" />
+   405→                      <p className="font-display text-2xl md:text-3xl font-light text-gold-deep dark:text-gold-soft">{item.year}</p>
+   406→                      <p className="mt-2 max-w-xl text-sm md:text-base leading-relaxed text-muted-foreground">{lang === 'bn' ? item.bn : item.en}</p>
+   407→                    </div>
+   408→                  </Reveal>
+   409→                ))}
+   410→              </div>
+   411→            </div>
+   412→          </div>
+   413→        </Container>
+   414→      </section>
+   415→
+   416→      {/* Full-bleed image strip */}
+   417→      <section className="grid grid-cols-1 md:grid-cols-3">
+   418→        {[
+   419→          { img: IMG.sketch, alt: 'Hand sketching in the ARCHORA studio' },
+   420→          { img: IMG.site1, alt: 'ARCHORA architect inspecting a construction site' },
+   421→          { img: IMG.model, alt: 'Architectural study model in the workshop' },
+   422→        ].map((item) => (
+   423→          <div key={item.alt} className="relative h-[60vh] overflow-hidden img-zoom-wrap group">
+   424→            {/* eslint-disable-next-line @next/next/no-img-element */}
+   425→            <img
+   426→              src={item.img}
+   427→              alt={item.alt}
+   428→              loading="lazy"
+   429→              className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
+   430→            />
+   431→          </div>
+   432→        ))}
+   433→      </section>
+   434→
+   435→      {/* CTA band */}
+   436→      <section className="bg-sand/50 py-20 md:py-24">
+   437→        <Container className="text-center">
+   438→          <Reveal>
+   439→            <h2 className="font-display text-3xl md:text-5xl font-light tracking-tight text-foreground">
+   440→              {lang === 'bn' ? 'আমাদের সাথে আপনার প্রকল্প শুরু করুন।' : 'Begin your project with us.'}
+   441→            </h2>
+   442→          </Reveal>
+   443→          <Reveal delay={0.1}>
+   444→            <GoldButton className="mt-10" onClick={() => navigate({ name: 'consultation' })}>
+   445→              {t('home.cta.button')}
+   446→            </GoldButton>
+   447→          </Reveal>
+   448→        </Container>
+   449→      </section>
+   450→    </div>
+   451→  )
+   452→}
+   453→
+   454→// ─────────────────── 2. StudioView ───────────────────
+   455→
+   456→export function StudioView() {
+   457→  const t = useT()
+   458→  const lang = useApp((s) => s.lang)
+   459→  const { navigate } = useApp()
+   460→
+   461→  return (
+   462→    <div>
+   463→      <PageHero image={IMG.museum} eyebrow={t('nav.studio')} title={t('studio.title')} />
+   464→
+   465→      {/* Intro split */}
+   466→      <section className="pt-24 pb-24 md:pb-32">
+   467→        <Container>
+   468→          <div className="grid md:grid-cols-12 gap-10 md:gap-16 items-center">
+   469→            <div className="md:col-span-6">
+   470→              <Reveal>
+   471→                <Eyebrow>{lang === 'bn' ? 'প্র্যাকটিস' : 'The Practice'}</Eyebrow>
+   472→              </Reveal>
+   473→              <Reveal delay={0.08}>
+   474→                <h2 className="font-display text-4xl md:text-5xl font-light leading-[1.12] tracking-tight text-foreground mt-6">
+   475→                  {lang === 'bn' ? 'এক স্টুডিও, তিন শহর, এক ডিজাইন-সংস্কৃতি।' : 'One studio, three cities, one design culture.'}
+   476→                </h2>
+   477→              </Reveal>
+   478→              <Reveal delay={0.16}>
+   479→                <p className="mt-6 text-base md:text-lg leading-relaxed text-muted-foreground">
+   480→                  {lang === 'bn'
+   481→                    ? 'আর্কোরা তিন শহরে এক স্টুডিও হিসেবে কাজ করে। ঢাকা আমাদের কারুশিল্প ও জলবায়ুর গোড়ায় ধরে রাখে; দুবাই বহন করে আমাদের মরু-আধুনিকতা; লন্ডন জুড়ে দেয় ইউরোপীয় প্রতিষ্ঠান ও উপকরণ গবেষণার সেতু। দল ভ্রমণ করে, ড্রয়িং ভ্রমণ করে — আর একটি ডিজাইন-সংস্কৃতি পুরো কাজকে ধরে রাখে।'
+   482→                    : 'ARCHORA works as one studio across three cities. Dhaka keeps us rooted in craft and climate; Dubai carries our desert modernism; London connects us to European institutions and materials research. Teams travel, drawings travel — and a single design culture holds the work together.'}
+   483→                </p>
+   484→              </Reveal>
+   485→            </div>
+   486→            <div className="md:col-span-6">
+   487→              <Reveal delay={0.12}>
+   488→                <div className="img-zoom-wrap aspect-[4/3]">
+   489→                  {/* eslint-disable-next-line @next/next/no-img-element */}
+   490→                  <img src={IMG.drafting} alt="Architectural drafting tables at the ARCHORA studio" loading="lazy" className="w-full h-full object-cover" />
+   491→                </div>
+   492→              </Reveal>
+   493→            </div>
+   494→          </div>
+   495→        </Container>
+   496→      </section>
+   497→
+   498→      {/* Offices */}
+   499→      <section className="pb-24 md:pb-32">
+   500→        <Container>
+   501→          <Reveal>
+   502→            <Eyebrow>{lang === 'bn' ? 'স্টুডিওতে আসুন' : 'Visit the Studios'}</Eyebrow>
+   503→          </Reveal>
+   504→          <div className="grid md:grid-cols-3 gap-10 mt-14">
+   505→            {OFFICES.map((o, i) => (
+   506→              <Reveal key={o.cityEn} delay={i * 0.1}>
+   507→                <div>
+   508→                  <div className="img-zoom-wrap aspect-[4/3]">
+   509→                    {/* eslint-disable-next-line @next/next/no-img-element */}
+   510→                    <img src={o.img} alt={`ARCHORA studio in ${o.cityEn}`} loading="lazy" className="w-full h-full object-cover" />
+   511→                  </div>
+   512→                  <h3 className="font-display text-2xl font-light text-foreground mt-6">{lang === 'bn' ? o.cityBn : o.cityEn}</h3>
+   513→                  <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground mt-3">
+   514→                    <MapPin size={15} className="mt-0.5 shrink-0 text-gold-deep dark:text-gold-soft" />
+   515→                    {o.address}
+   516→                  </p>
+   517→                  <p className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
+   518→                    <Phone size={15} className="shrink-0 text-gold-deep dark:text-gold-soft" />
+   519→                    {o.phone}
+   520→                  </p>
+   521→                  <a
+   522→                    href={`mailto:${o.email}`}
+   523→                    className="flex items-center gap-2 text-sm text-gold-deep dark:text-gold-soft link-sweep mt-2 w-fit cursor-pointer"
+   524→                  >
+   525→                    <Mail size={15} className="shrink-0" />
+   526→                    {o.email}
+   527→                  </a>
+   528→                </div>
+   529→              </Reveal>
+   530→            ))}
+   531→          </div>
+   532→        </Container>
+   533→      </section>
+   534→
+   535→      {/* Capabilities */}
+   536→      <section className="py-24 md:py-32 bg-ivory-deep/50 dark:bg-secondary/30">
+   537→        <Container>
+   538→          <Reveal>
+   539→            <Eyebrow>{lang === 'bn' ? 'সক্ষমতা' : 'Capabilities'}</Eyebrow>
+   540→          </Reveal>
+   541→          <Reveal delay={0.08}>
+   542→            <h2 className="font-display text-4xl md:text-5xl font-light leading-[1.12] tracking-tight text-foreground mt-6 max-w-2xl">
+   543→              {lang === 'bn' ? 'একটি দল, ছয়টি শাখা — ধারণা থেকে চাবি হস্তান্তর পর্যন্ত।' : 'One team, six disciplines — from first idea to final key.'}
+   544→            </h2>
+   545→          </Reveal>
+   546→          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-10 mt-16">
+   547→            {CAPABILITIES.map((c, i) => (
+   548→              <Reveal key={c.titleEn} delay={(i % 3) * 0.08}>
+   549→                <div>
+   550→                  <div className="img-zoom-wrap aspect-[16/10]">
+   551→                    {/* eslint-disable-next-line @next/next/no-img-element */}
+   552→                    <img src={c.img} alt={c.titleEn} loading="lazy" className="w-full h-full object-cover" />
+   553→                  </div>
+   554→                  <h3 className="font-display text-xl font-light text-foreground mt-5">{lang === 'bn' ? c.titleBn : c.titleEn}</h3>
+   555→                  <p className="text-sm leading-relaxed text-muted-foreground mt-2">{lang === 'bn' ? c.descBn : c.descEn}</p>
+   556→                </div>
+   557→              </Reveal>
+   558→            ))}
+   559→          </div>
+   560→        </Container>
+   561→      </section>
+   562→
+   563→      {/* Awards strip */}
+   564→      <section className="bg-charcoal py-24 md:py-32">
+   565→        <Container>
+   566→          <Reveal>
+   567→            <p className="eyebrow text-gold-soft">{lang === 'bn' ? 'স্বীকৃতি' : 'Recognition'}</p>
+   568→          </Reveal>
+   569→          <div className="mt-12 divide-y divide-ivory/10 border-y border-ivory/10">
+   570→            {AWARDS.map((a, i) => (
+   571→              <Reveal key={a.year} delay={i * 0.06}>
+   572→                <div className="flex flex-col md:flex-row md:items-baseline md:justify-between gap-2 py-7">
+   573→                  <p className="font-display text-2xl md:text-3xl font-light text-gold-soft">{a.year}</p>
+   574→                  <p className="font-display text-xl md:text-2xl font-light text-ivory md:text-right">{lang === 'bn' ? a.bn : a.en}</p>
+   575→                </div>
+   576→              </Reveal>
+   577→            ))}
+   578→          </div>
+   579→        </Container>
+   580→      </section>
+   581→
+   582→      {/* Careers CTA */}
+   583→      <section className="py-20 md:py-24 border-t border-gold/20">
+   584→        <Container className="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+   585→          <Reveal>
+   586→            <p className="font-display text-2xl md:text-3xl font-light tracking-tight text-foreground max-w-xl">
+   587→              {lang === 'bn' ? 'অসাধারণ মন মিলে তৈরি করে অসাধারণ স্থাপনা। স্টুডিওতে যোগ দিন।' : 'Exceptional minds build exceptional places. Join the studio.'}
+   588→            </p>
+   589→          </Reveal>
+   590→          <Reveal delay={0.1}>
+   591→            <ArrowLink onClick={() => navigate({ name: 'careers' })}>{t('nav.careers')}</ArrowLink>
+   592→          </Reveal>
+   593→        </Container>
+   594→      </section>
+   595→    </div>
+   596→  )
+   597→}
+   598→
+   599→// ─────────────────── 3. TeamView ───────────────────
+   600→
+   601→export function TeamView() {
+   602→  const t = useT()
+   603→  const lang = useApp((s) => s.lang)
+   604→  const { navigate } = useApp()
+   605→  const { data, isLoading } = useTeam()
+   606→  const members = data ?? []
+   607→
+   608→  return (
+   609→    <div>
+   610→      <PageHero
+   611→        image={IMG.lounge2}
+   612→        eyebrow={lang === 'bn' ? 'আমাদের মানুষ' : 'The People'}
+   613→        title={t('team.title')}
+   614→        desc={t('team.desc')}
+   615→      />
+   616→
+   617→      <section className="pt-24 pb-24 md:pb-32">
+   618→        <Container>
+   619→          {isLoading ? (
+   620→            <PageLoader label={t('common.loading')} />
+   621→          ) : members.length === 0 ? (
+   622→            <EmptyState title={t('common.error')} />
+   623→          ) : (
+   624→            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-x-8 gap-y-16">
+   625→              {members.map((m, i) => (
+   626→                <Reveal
+   627→                  key={m.id}
+   628→                  delay={(i % 3) * 0.08}
+   629→                  className={cn('sm:col-span-1', i < 2 ? 'md:col-span-6' : 'md:col-span-4')}
+   630→                >
+   631→                  <div className="group">
+   632→                    <div className="img-zoom-wrap aspect-[3/4]">
+   633→                      {/* eslint-disable-next-line @next/next/no-img-element */}
+   634→                      <img src={m.photo} alt={pick(lang, m.name, m.nameBn)} loading="lazy" className="w-full h-full object-cover" />
+   635→                    </div>
+   636→                    <p className="eyebrow text-gold-deep dark:text-gold-soft mt-6">{pick(lang, m.role, m.roleBn)}</p>
+   637→                    <h3 className={cn('font-display font-light text-foreground mt-2', i < 2 ? 'text-3xl' : 'text-2xl')}>
+   638→                      {pick(lang, m.name, m.nameBn)}
+   639→                    </h3>
+   640→                    {pick(lang, m.bio, m.bioBn) && (
+   641→                      <p className="text-sm leading-relaxed text-muted-foreground mt-3">{pick(lang, m.bio, m.bioBn)}</p>
+   642→                    )}
+   643→                    {(m.email || m.linkedin) && (
+   644→                      <div className="flex items-center gap-3 mt-4">
+   645→                        {m.email && (
+   646→                          <a
+   647→                            href={`mailto:${m.email}`}
+   648→                            aria-label={`Email ${pick(lang, m.name, m.nameBn)}`}
+   649→                            className="p-2.5 -m-2.5 text-muted-foreground hover:text-gold-deep dark:hover:text-gold-soft transition-colors cursor-pointer"
+   650→                          >
+   651→                            <Mail size={18} />
+   652→                          </a>
+   653→                        )}
+   654→                        {m.linkedin && (
+   655→                          <a
+   656→                            href={m.linkedin}
+   657→                            target="_blank"
+   658→                            rel="noreferrer"
+   659→                            aria-label={`LinkedIn profile of ${pick(lang, m.name, m.nameBn)}`}
+   660→                            className="p-2.5 -m-2.5 text-muted-foreground hover:text-gold-deep dark:hover:text-gold-soft transition-colors cursor-pointer"
+   661→                          >
+   662→                            <Linkedin size={18} />
+   663→                          </a>
+   664→                        )}
+   665→                      </div>
+   666→                    )}
+   667→                  </div>
+   668→                </Reveal>
+   669→              ))}
+   670→            </div>
+   671→          )}
+   672→        </Container>
+   673→      </section>
+   674→
+   675→      {/* Join CTA band */}
+   676→      <section className="bg-sand/50 py-20 md:py-24">
+   677→        <Container className="text-center">
+   678→          <Reveal>
+   679→            <h2 className="font-display text-3xl md:text-5xl font-light tracking-tight text-foreground">
+   680→              {lang === 'bn' ? 'আমরা পোর্টফোলিও নয়, মানুষ খুঁজি।' : 'We hire people, not portfolios.'}
+   681→            </h2>
+   682→          </Reveal>
+   683→          <Reveal delay={0.1}>
+   684→            <GoldButton className="mt-10" onClick={() => navigate({ name: 'careers' })}>
+   685→              {t('nav.careers')}
+   686→            </GoldButton>
+   687→          </Reveal>
+   688→        </Container>
+   689→      </section>
+   690→    </div>
+   691→  )
+   692→}
+   693→
+   694→// ─────────────────── 4. ServicesView ───────────────────
+   695→
+   696→export function ServicesView() {
+   697→  const t = useT()
+   698→  const lang = useApp((s) => s.lang)
+   699→  const { navigate } = useApp()
+   700→  const { data, isLoading } = useServices()
+   701→  const services = data ?? []
+   702→
+   703→  const open = (slug: string) => navigate({ name: 'service', slug })
+   704→
+   705→  return (
+   706→    <div>
+   707→      <PageHero
+   708→        image={IMG.blueprint}
+   709→        eyebrow={lang === 'bn' ? 'আমরা যা করি' : 'What We Do'}
+   710→        title={t('services.title')}
+   711→        desc={t('services.desc')}
+   712→      />
+   713→
+   714→      <section className="pt-24 pb-24 md:pb-32">
+   715→        <Container>
+   716→          {isLoading ? (
+   717→            <PageLoader label={t('common.loading')} />
+   718→          ) : services.length === 0 ? (
+   719→            <EmptyState title={t('common.error')} />
+   720→          ) : (
+   721→            services.map((s, i) => {
+   722→              const imageFirst = i % 2 === 0
+   723→              const title = pick(lang, s.title, s.titleBn)
+   724→              return (
+   725→                <div key={s.slug} className="border-t border-gold/20 py-16 md:py-24">
+   726→                  <div className="grid md:grid-cols-12 gap-10 md:gap-16 items-center">
+   727→                    <div className={cn('md:col-span-7', imageFirst ? 'md:order-1' : 'md:order-2')}>
+   728→                      <Reveal>
+   729→                        <button
+   730→                          onClick={() => open(s.slug)}
+   731→                          aria-label={title}
+   732→                          className="block w-full img-zoom-wrap aspect-[16/10] cursor-pointer"
+   733→                        >
+   734→                          {/* eslint-disable-next-line @next/next/no-img-element */}
+   735→                          <img src={s.image || IMG.archDetail} alt={title} loading="lazy" className="w-full h-full object-cover" />
+   736→                        </button>
+   737→                      </Reveal>
+   738→                    </div>
+   739→                    <div className={cn('md:col-span-5', imageFirst ? 'md:order-2' : 'md:order-1')}>
+   740→                      <Reveal delay={0.08}>
+   741→                        <p className="font-display text-7xl font-light leading-none text-gold/40">{String(i + 1).padStart(2, '0')}</p>
+   742→                      </Reveal>
+   743→                      <Reveal delay={0.12}>
+   744→                        <h2 className="font-display text-3xl md:text-5xl font-light leading-[1.1] tracking-tight text-foreground mt-6">
+   745→                          {title}
+   746→                        </h2>
+   747→                      </Reveal>
+   748→                      <Reveal delay={0.16}>
+   749→                        <p className="text-base leading-relaxed text-muted-foreground mt-5">{pick(lang, s.excerpt, s.excerptBn)}</p>
+   750→                      </Reveal>
+   751→                      {s.priceFrom && (
+   752→                        <Reveal delay={0.2}>
+   753→                          <p className="mt-6 text-[11px] md:text-xs font-semibold uppercase tracking-[0.3em] text-gold-deep dark:text-gold-soft">
+   754→                            {t('services.priceFrom')} · {s.priceFrom}
+   755→                          </p>
+   756→                        </Reveal>
+   757→                      )}
+   758→                      <Reveal delay={0.24}>
+   759→                        <div className="mt-8">
+   760→                          <ArrowLink onClick={() => open(s.slug)}>{t('services.explore')}</ArrowLink>
+   761→                        </div>
+   762→                      </Reveal>
+   763→                    </div>
+   764→                  </div>
+   765→                </div>
+   766→              )
+   767→            })
+   768→          )}
+   769→        </Container>
+   770→      </section>
+   771→
+   772→      {/* CTA band */}
+   773→      <section className="bg-sand/50 py-20 md:py-24">
+   774→        <Container className="text-center">
+   775→          <Reveal>
+   776→            <h2 className="font-display text-3xl md:text-5xl font-light tracking-tight text-foreground">{t('home.cta.title')}</h2>
+   777→          </Reveal>
+   778→          <Reveal delay={0.1}>
+   779→            <GoldButton className="mt-10" onClick={() => navigate({ name: 'consultation' })}>
+   780→              {t('home.cta.button')}
+   781→            </GoldButton>
+   782→          </Reveal>
+   783→        </Container>
+   784→      </section>
+   785→    </div>
+   786→  )
+   787→}
+   788→
+   789→// ─────────────────── 5. ServiceDetailView ───────────────────
+   790→
+   791→export function ServiceDetailView() {
+   792→  const t = useT()
+   793→  const lang = useApp((s) => s.lang)
+   794→  const { navigate } = useApp()
+   795→  const view = useApp((s) => s.view)
+   796→  const slug = view.name === 'service' ? view.slug : ''
+   797→
+   798→  const { data: services, isLoading } = useServices()
+   799→  const service = (services ?? []).find((s) => s.slug === slug)
+   800→
+   801→  const { data: allProjects, isLoading: projectsLoading } = useProjects({ limit: 100 })
+   802→  const pool = allProjects ?? []
+   803→  const featured = pool.filter((p) => p.isFeatured)
+   804→  const related = (featured.length >= 3 ? featured : pool).slice(0, 3)
+   805→
+   806→  if (isLoading) {
+   807→    return (
+   808→      <div className="min-h-[60vh] flex items-center justify-center">
+   809→        <PageLoader label={t('common.loading')} />
+   810→      </div>
+   811→    )
+   812→  }
+   813→
+   814→  if (!service) {
+   815→    return (
+   816→      <section className="pt-24 pb-32">
+   817→        <Container>
+   818→          <EmptyState
+   819→            title={lang === 'bn' ? 'এই সেবাটি খুঁজে পাওয়া যায়নি।' : 'This service could not be found.'}
+   820→            desc={lang === 'bn' ? 'সম্ভবত লিংকটি পুরনো হয়ে গেছে। আমাদের সব সেবা এক নজরে দেখুন।' : 'The link may be outdated. Browse all of our services instead.'}
+   821→          />
+   822→          <div className="flex justify-center mt-4">
+   823→            <ArrowLink onClick={() => navigate({ name: 'services' })}>{t('nav.services')}</ArrowLink>
+   824→          </div>
+   825→        </Container>
+   826→      </section>
+   827→    )
+   828→  }
+   829→
+   830→  const title = pick(lang, service.title, service.titleBn)
+   831→  const descriptionParas = pick(lang, service.description, service.descriptionBn)
+   832→    .split('\n\n')
+   833→    .map((p) => p.trim())
+   834→    .filter(Boolean)
+   835→  const features = service.features ?? []
+   836→  const otherServices = (services ?? []).filter((s) => s.slug !== service.slug)
+   837→
+   838→  return (
+   839→    <div>
+   840→      <PageHero
+   841→        image={service.image || IMG.archDetail}
+   842→        eyebrow={lang === 'bn' ? 'সেবা' : 'Service'}
+   843→        title={title}
+   844→        desc={pick(lang, service.excerpt, service.excerptBn) || undefined}
+   845→      />
+   846→
+   847→      {/* Body grid */}
+   848→      <section className="pt-24 pb-24 md:pb-32">
+   849→        <Container>
+   850→          <div className="grid md:grid-cols-12 gap-12 md:gap-16">
+   851→            {/* Left: description + features */}
+   852→            <div className="md:col-span-7">
+   853→              <div className="space-y-6">
+   854→                {descriptionParas.map((p, i) => (
+   855→                  <Reveal key={i} delay={i * 0.06}>
+   856→                    <p className="text-base md:text-lg leading-relaxed text-muted-foreground">{p}</p>
+   857→                  </Reveal>
+   858→                ))}
+   859→              </div>
+   860→
+   861→              {features.length > 0 && (
+   862→                <div className="mt-16">
+   863→                  <Reveal>
+   864→                    <Eyebrow>{lang === 'bn' ? 'কাজের পরিধি' : 'Scope of Work'}</Eyebrow>
+   865→                  </Reveal>
+   866→                  <div className="mt-8">
+   867→                    {features.map((f, i) => (
+   868→                      <Reveal key={`${f.title}-${i}`} delay={i * 0.05}>
+   869→                        <div className="flex gap-6 border-t border-gold/20 py-7">
+   870→                          <p className="font-display text-2xl font-light text-gold/60 leading-none pt-1">{String(i + 1).padStart(2, '0')}</p>
+   871→                          <div>
+   872→                            <h3 className="font-display text-xl font-light text-foreground">{f.title}</h3>
+   873→                            <p className="text-sm leading-relaxed text-muted-foreground mt-2">{f.desc}</p>
+   874→                          </div>
+   875→                        </div>
+   876→                      </Reveal>
+   877→                    ))}
+   878→                  </div>
+   879→                </div>
+   880→              )}
+   881→            </div>
+   882→
+   883→            {/* Right: sticky engagement card */}
+   884→            <div className="md:col-span-5">
+   885→              <div className="md:sticky md:top-28">
+   886→                <Reveal delay={0.1}>
+   887→                  <div className="bg-card border border-border p-8">
+   888→                    <Eyebrow>{t('services.priceFrom')}</Eyebrow>
+   889→                    <p className="font-display text-3xl md:text-4xl font-light text-foreground mt-4">{service.priceFrom || '—'}</p>
+   890→                    <GoldButton className="w-full mt-8" onClick={() => navigate({ name: 'consultation' })}>
+   891→                      {t('services.requestService')}
+   892→                    </GoldButton>
+   893→                    {features.length > 0 && (
+   894→                      <div className="mt-10 border-t border-border pt-8">
+   895→                        <p className="eyebrow text-muted-foreground">{t('services.included')}</p>
+   896→                        <ul className="mt-5 space-y-3">
+   897→                          {features.map((f) => (
+   898→                            <li key={f.title} className="flex items-start gap-3 text-sm text-muted-foreground">
+   899→                              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 bg-gold" />
+   900→                              {f.title}
+   901→                            </li>
+   902→                          ))}
+   903→                        </ul>
+   904→                      </div>
+   905→                    )}
+   906→                  </div>
+   907→                </Reveal>
+   908→              </div>
+   909→            </div>
+   910→          </div>
+   911→        </Container>
+   912→      </section>
+   913→
+   914→      {/* Related projects */}
+   915→      {!projectsLoading && related.length > 0 && (
+   916→        <section className="py-24 md:py-32 border-t border-gold/20">
+   917→          <Container>
+   918→            <Reveal>
+   919→              <Eyebrow>{t('home.featured.eyebrow')}</Eyebrow>
+   920→            </Reveal>
+   921→            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-8 mt-12">
+   922→              {related.map((p, i) => (
+   923→                <Reveal key={p.slug} delay={i * 0.08}>
+   924→                  <button onClick={() => navigate({ name: 'project', slug: p.slug })} className="block w-full text-left cursor-pointer group">
+   925→                    <div className="img-zoom-wrap aspect-[4/3]">
+   926→                      {/* eslint-disable-next-line @next/next/no-img-element */}
+   927→                      <img src={p.coverImage} alt={pick(lang, p.title, p.titleBn)} loading="lazy" className="w-full h-full object-cover" />
+   928→                    </div>
+   929→                    {p.category && (
+   930→                      <p className="eyebrow text-gold-deep dark:text-gold-soft mt-5">{pick(lang, p.category.name, p.category.nameBn)}</p>
+   931→                    )}
+   932→                    <h3 className="font-display text-xl font-light text-foreground mt-2 group-hover:text-gold-deep dark:group-hover:text-gold-soft transition-colors">
+   933→                      {pick(lang, p.title, p.titleBn)}
+   934→                    </h3>
+   935→                  </button>
+   936→                </Reveal>
+   937→              ))}
+   938→            </div>
+   939→          </Container>
+   940→        </section>
+   941→      )}
+   942→
+   943→      {/* Other services */}
+   944→      {otherServices.length > 0 && (
+   945→        <section className="py-16 md:py-24 border-t border-gold/20">
+   946→          <Container>
+   947→            <Reveal>
+   948→              <Eyebrow>{t('services.otherServices')}</Eyebrow>
+   949→            </Reveal>
+   950→            <div className="flex flex-wrap gap-x-10 gap-y-5 mt-8">
+   951→              {otherServices.map((s) => (
+   952→                <ArrowLink key={s.slug} onClick={() => navigate({ name: 'service', slug: s.slug })}>
+   953→                  {pick(lang, s.title, s.titleBn)}
+   954→                </ArrowLink>
+   955→              ))}
+   956→            </div>
+   957→          </Container>
+   958→        </section>
+   959→      )}
+   960→    </div>
+   961→  )
+   962→}
+   963→
+   964→// ─────────────────── 6. ProcessView ───────────────────
+   965→
+   966→export function ProcessView() {
+   967→  const t = useT()
+   968→  const lang = useApp((s) => s.lang)
+   969→  const { navigate } = useApp()
+   970→
+   971→  return (
+   972→    <div>
+   973→      <PageHero
+   974→        image={IMG.drafting}
+   975→        eyebrow={lang === 'bn' ? 'আমরা যেভাবে কাজ করি' : 'How We Work'}
+   976→        title={t('process.title')}
+   977→        desc={t('process.desc')}
+   978→      />
+   979→
+   980→      <div className="pt-24">
+   981→        {PHASES.map((phase, i) => {
+   982→          const numberFirst = i % 2 === 0
+   983→          return (
+   984→            <div key={phase.num} className={cn('py-16 md:py-20', i % 2 === 1 && 'bg-ivory-deep/50 dark:bg-secondary/30')}>
+   985→              <Container>
+   986→                <div className="grid md:grid-cols-12 gap-10 md:gap-16">
+   987→                  <div className={cn('md:col-span-5 md:sticky md:top-28 md:self-start', numberFirst ? 'md:order-1' : 'md:order-2')}>
+   988→                    <Reveal>
+   989→                      <p className="font-display text-8xl md:text-9xl font-light leading-none text-outline">{phase.num}</p>
+   990→                      <p className="eyebrow text-gold-deep dark:text-gold-soft mt-8">{lang === 'bn' ? phase.durBn : phase.durEn}</p>
+   991→                    </Reveal>
+   992→                  </div>
+   993→                  <div className={cn('md:col-span-7', numberFirst ? 'md:order-2' : 'md:order-1')}>
+   994→                    <Reveal delay={0.08}>
+   995→                      <h2 className="font-display text-3xl font-light tracking-tight text-foreground">
+   996→                        {lang === 'bn' ? phase.titleBn : phase.titleEn}
+   997→                      </h2>
+   998→                    </Reveal>
+   999→                    <Reveal delay={0.14}>
+  1000→                      <p className="mt-5 max-w-xl text-base md:text-lg leading-relaxed text-muted-foreground">
+  1001→                        {lang === 'bn' ? phase.descBn : phase.descEn}
+  1002→                      </p>
+  1003→                    </Reveal>
+  1004→                  </div>
+  1005→                </div>
+  1006→              </Container>
+  1007→            </div>
+  1008→          )
+  1009→        })}
+  1010→      </div>
+  1011→
+  1012→      {/* Promise band */}
+  1013→      <section className="bg-charcoal py-20 md:py-28">
+  1014→        <Container className="text-center">
+  1015→          <Reveal>
+  1016→            <p className="eyebrow text-gold-soft">{lang === 'bn' ? 'প্রতিশ্রুতি' : 'The Promise'}</p>
+  1017→          </Reveal>
+  1018→          <Reveal delay={0.08}>
+  1019→            <h2 className="font-display text-3xl md:text-5xl font-light leading-[1.15] tracking-tight text-ivory max-w-3xl mx-auto mt-6">
+  1020→              {lang === 'bn'
+  1021→                ? 'প্রথম স্কেচ থেকে শেষ চাবি পর্যন্ত — আপনার প্রকল্পের পুরো যাত্রায় একজন পার্টনার।'
+  1022→                : 'One partner leads your project from first sketch to final key.'}
+  1023→            </h2>
+  1024→          </Reveal>
+  1025→          <Reveal delay={0.16}>
+  1026→            <GoldButton
+  1027→              className="mt-10 bg-gold text-charcoal hover:bg-gold-soft"
+  1028→              onClick={() => navigate({ name: 'consultation' })}
+  1029→            >
+  1030→              {t('nav.consultation')}
+  1031→            </GoldButton>
+  1032→          </Reveal>
+  1033→        </Container>
+  1034→      </section>
+  1035→    </div>
+  1036→  )
+  1037→}
+  1038→
+  1039→// ─────────────────── 7. MaterialsView ───────────────────
+  1040→
+  1041→export function MaterialsView() {
+  1042→  const t = useT()
+  1043→  const lang = useApp((s) => s.lang)
+  1044→  const { navigate } = useApp()
+  1045→
+  1046→  return (
+  1047→    <div>
+  1048→      <PageHero
+  1049→        image={IMG.materialBoard}
+  1050→        eyebrow={lang === 'bn' ? 'লাইব্রেরি' : 'Library'}
+  1051→        title={t('materials.title')}
+  1052→        desc={t('materials.desc')}
+  1053→      />
+  1054→
+  1055→      {/* Material families */}
+  1056→      <section className="pt-24 pb-24 md:pb-32">
+  1057→        <Container>
+  1058→          <div className="space-y-24 md:space-y-32">
+  1059→            {FAMILIES.map((f, i) => {
+  1060→              const imageFirst = i % 2 === 0
+  1061→              return (
+  1062→                <div key={f.idx} className="grid md:grid-cols-12 gap-10 md:gap-16 items-start">
+  1063→                  <div className={cn('md:col-span-6', imageFirst ? 'md:order-1' : 'md:order-2')}>
+  1064→                    <Reveal>
+  1065→                      <div className="img-zoom-wrap aspect-[4/3]">
+  1066→                        {/* eslint-disable-next-line @next/next/no-img-element */}
+  1067→                        <img src={f.img} alt={lang === 'bn' ? f.titleBn : f.titleEn} loading="lazy" className="w-full h-full object-cover" />
+  1068→                      </div>
+  1069→                    </Reveal>
+  1070→                  </div>
+  1071→                  <div className={cn('md:col-span-6', imageFirst ? 'md:order-2' : 'md:order-1')}>
+  1072→                    <Reveal>
+  1073→                      <Eyebrow>{lang === 'bn' ? `উপকরণ ${f.idx}` : `Material ${f.idx}`}</Eyebrow>
+  1074→                    </Reveal>
+  1075→                    <Reveal delay={0.08}>
+  1076→                      <h2 className="font-display text-3xl font-light tracking-tight text-foreground mt-4">
+  1077→                        {lang === 'bn' ? f.titleBn : f.titleEn}
+  1078→                      </h2>
+  1079→                    </Reveal>
+  1080→                    <Reveal delay={0.12}>
+  1081→                      <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">{lang === 'bn' ? f.descBn : f.descEn}</p>
+  1082→                    </Reveal>
+  1083→                    <Reveal delay={0.16}>
+  1084→                      <div className="grid grid-cols-4 gap-3 md:gap-4 mt-8">
+  1085→                        {f.swatches.map((sw, j) => (
+  1086→                          <div key={j} className="img-zoom-wrap aspect-square">
+  1087→                            {/* eslint-disable-next-line @next/next/no-img-element */}
+  1088→                            <img
+  1089→                              src={sw}
+  1090→                              alt={`${lang === 'bn' ? f.titleBn : f.titleEn} sample ${j + 1}`}
+  1091→                              loading="lazy"
+  1092→                              className="w-full h-full object-cover"
+  1093→                            />
+  1094→                          </div>
+  1095→                        ))}
+  1096→                      </div>
+  1097→                    </Reveal>
+  1098→                  </div>
+  1099→                </div>
+  1100→              )
+  1101→            })}
+  1102→          </div>
+  1103→        </Container>
+  1104→      </section>
+  1105→
+  1106→      {/* Specification note band */}
+  1107→      <section className="pb-24 md:pb-32">
+  1108→        <Container>
+  1109→          <Reveal>
+  1110→            <div className="max-w-3xl mx-auto border border-gold/40 bg-sand/40 dark:bg-secondary/40 px-8 py-14 md:px-16 text-center">
+  1111→              <p className="font-display text-2xl md:text-3xl font-light leading-snug tracking-tight text-foreground">
+  1112→                {lang === 'bn'
+  1113→                  ? 'প্রতিটি নির্দিষ্ট উপকরণ আমাদের স্টুডিও লাইব্রেরিতে নমুনায়ন, পরীক্ষা ও সংরক্ষিত হয়। অনুমোদনের আগেই ক্লায়েন্টরা বাস্তব মক-আপ হাতে পান।'
+  1114→                  : 'Every specified material is sampled, tested and archived in our studio library. Clients receive physical mock-ups before approval.'}
+  1115→              </p>
+  1116→              <div className="mt-8 flex justify-center">
+  1117→                <ArrowLink onClick={() => navigate({ name: 'contact' })}>{t('nav.contact')}</ArrowLink>
+  1118→              </div>
+  1119→            </div>
+  1120→          </Reveal>
+  1121→        </Container>
+  1122→      </section>
+  1123→    </div>
+  1124→  )
+  1125→}
+  1126→

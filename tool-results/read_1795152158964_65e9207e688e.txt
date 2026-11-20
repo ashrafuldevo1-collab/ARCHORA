@@ -1,0 +1,801 @@
+     1→'use client'
+     2→
+     3→import { useRef, useState } from 'react'
+     4→import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
+     5→import { ChevronLeft, ChevronRight } from 'lucide-react'
+     6→import { useApp } from '@/lib/store'
+     7→import { useT } from '@/lib/i18n'
+     8→import { cn } from '@/lib/utils'
+     9→import { IMG } from '@/lib/images'
+    10→import {
+    11→  ArrowLink,
+    12→  BeforeAfterSlider,
+    13→  Counter,
+    14→  Eyebrow,
+    15→  GoldButton,
+    16→  Marquee,
+    17→  PageLoader,
+    18→  Reveal,
+    19→  SectionHeading,
+    20→  StatusPill,
+    21→} from '@/components/app/primitives'
+    22→import { useBlog, useProjects, useServices, useSettings, useTeam, useTestimonials } from '@/lib/hooks'
+    23→
+    24→const DISCIPLINES = ['Architecture', 'Interiors', 'Landscape', 'Visualization', 'Hospitality', 'Urbanism']
+    25→
+    26→export function HomeView() {
+    27→  const t = useT()
+    28→  const { navigate, lang } = useApp()
+    29→
+    30→  const settings = useSettings()
+    31→  const servicesQ = useServices()
+    32→  const featuredQ = useProjects({ featured: 'true', limit: 6 })
+    33→  const teamQ = useTeam()
+    34→  const testimonialsQ = useTestimonials()
+    35→  const blogQ = useBlog(3)
+    36→
+    37→  const [quoteIndex, setQuoteIndex] = useState(0)
+    38→
+    39→  // Localized DB-content picker (implemented inline per contract)
+    40→  const pick = (en?: string | null, bn?: string | null) => (lang === 'bn' && bn ? bn : (en ?? ''))
+    41→
+    42→  const serviceBySlug = (slug: string) => servicesQ.data?.find((s) => s.slug === slug)
+    43→
+    44→  // ── Hero headline (settings-driven; last word rendered in gold italic) ──
+    45→  const heroTitle = lang === 'bn'
+    46→    ? `${t('home.hero.title1')} ${t('home.hero.title2')}`
+    47→    : settings.data?.heroTitle || t('brand.tagline')
+    48→  const heroWords = heroTitle.trim().split(/\s+/)
+    49→  const heroHead = heroWords.slice(0, -1).join(' ')
+    50→  const heroTail = heroWords[heroWords.length - 1] ?? ''
+    51→
+    52→  const heroStats = [
+    53→    { value: 25, suffix: '+', label: t('stat.years') },
+    54→    { value: 240, suffix: '', label: t('stat.projects') },
+    55→    { value: 18, suffix: '', label: t('stat.awards') },
+    56→    { value: 12, suffix: '', label: t('stat.countries') },
+    57→  ]
+    58→
+    59→  // ── Studio parallax ──
+    60→  const studioRef = useRef<HTMLDivElement>(null)
+    61→  const { scrollYProgress } = useScroll({ target: studioRef, offset: ['start end', 'end start'] })
+    62→  const yLarge = useTransform(scrollYProgress, [0, 1], [40, -40])
+    63→  const ySmall = useTransform(scrollYProgress, [0, 1], [64, -64])
+    64→
+    65→  // ── Data shaping ──
+    66→  const featured = (featuredQ.data ?? []).slice(0, 6)
+    67→  const teamFeatured = (teamQ.data ?? []).filter((m) => m.isFeatured)
+    68→  const teamShown = (teamFeatured.length ? teamFeatured : (teamQ.data ?? [])).slice(0, 4)
+    69→  const quotesAll = testimonialsQ.data ?? []
+    70→  const quotesFeatured = quotesAll.filter((q) => q.isFeatured)
+    71→  const quoteList = quotesFeatured.length ? quotesFeatured : quotesAll
+    72→  const activeQuote = quoteList.length ? quoteList[quoteIndex % quoteList.length] : null
+    73→  const posts = blogQ.data ?? []
+    74→
+    75→  const commercialCards = [
+    76→    {
+    77→      img: IMG.officeGlass,
+    78→      tag: 'Headquarters',
+    79→      caption: lang === 'bn' ? 'কর্পোরেট হেডকোয়ার্টার' : 'Corporate Headquarters',
+    80→    },
+    81→    {
+    82→      img: IMG.officeOpen,
+    83→      tag: 'Workplace',
+    84→      caption: lang === 'bn' ? 'ওপেন ক্রিয়েটিভ ওয়ার্কপ্লেস' : 'The Open Creative Workplace',
+    85→    },
+    86→    {
+    87→      img: IMG.retail,
+    88→      tag: 'Retail',
+    89→      caption: lang === 'bn' ? 'ফ্ল্যাগশিপ রিটেইল অভিজ্ঞতা' : 'Flagship Retail Experience',
+    90→    },
+    91→  ]
+    92→
+    93→  const processSteps = [
+    94→    {
+    95→      n: '01',
+    96→      title: lang === 'bn' ? 'শোনা' : 'Listen',
+    97→      desc: lang === 'bn'
+    98→        ? 'প্রতিটি প্রকল্প শোনা দিয়ে শুরু — আপনাকে, জায়গা ও আলোকে।'
+    99→        : 'Every project begins by listening — to you, to the site and to the light.',
+   100→    },
+   101→    {
+   102→      n: '02',
+   103→      title: lang === 'bn' ? 'রচনা' : 'Compose',
+   104→      desc: lang === 'bn'
+   105→        ? 'স্কেচ, কাঠের মডেল ও থ্রিডিতে ধারণা রচিত হয়।'
+   106→        : 'Concepts are composed in sketch, timber model and 3D.',
+   107→    },
+   108→    {
+   109→      n: '03',
+   110→      title: lang === 'bn' ? 'নির্মাণ' : 'Craft',
+   111→      desc: lang === 'bn'
+   112→        ? 'দক্ষ কারিগরদের সাথে ১:২০ স্কেলে প্রতিটি ডিটেইল নিখুঁত।'
+   113→        : 'Detail is resolved at 1:20 with our master makers.',
+   114→    },
+   115→    {
+   116→      n: '04',
+   117→      title: lang === 'bn' ? 'হস্তান্তর' : 'Deliver',
+   118→      desc: lang === 'bn'
+   119→        ? 'যত্ন সহকারে নির্মাণ, সাজসজ্জা ও হস্তান্তর।'
+   120→        : 'Built, styled and handed over — with care.',
+   121→    },
+   122→  ]
+   123→
+   124→  const months = lang === 'bn'
+   125→    ? ['জানু', 'ফেব', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্ট', 'অক্টো', 'নভে', 'ডিসে']
+   126→    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+   127→  const fmtDate = (iso: string) => {
+   128→    const [y, m, d] = iso.slice(0, 10).split('-')
+   129→    return `${months[Number(m) - 1] ?? ''} ${Number(d)}, ${y}`
+   130→  }
+   131→
+   132→  const svcResidential = serviceBySlug('residential')
+   133→  const svcInterior = serviceBySlug('interior')
+   134→  const svcViz = serviceBySlug('visualization')
+   135→
+   136→  return (
+   137→    <>
+   138→      {/* ────────────────────────────── 1 · HERO ────────────────────────────── */}
+   139→      <section
+   140→        aria-label={`ARCHORA — ${t('brand.tagline')}`}
+   141→        className="relative min-h-[100svh] flex flex-col justify-end overflow-hidden bg-charcoal text-ivory"
+   142→      >
+   143→        <div className="absolute inset-0">
+   144→          {/* eslint-disable-next-line @next/next/no-img-element */}
+   145→          <img
+   146→            src={settings.data?.heroImage || IMG.heroVilla}
+   147→            alt="Luxury villa exterior — ARCHORA signature residence"
+   148→            loading="eager"
+   149→            className="kenburns w-full h-full object-cover"
+   150→          />
+   151→          <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/45 to-charcoal/25" aria-hidden="true" />
+   152→          <div className="absolute inset-0 bg-gradient-to-r from-charcoal/70 via-charcoal/20 to-transparent" aria-hidden="true" />
+   153→        </div>
+   154→
+   155→        {/* Vertical stats column (desktop) */}
+   156→        <div className="hidden lg:flex flex-col items-end gap-7 absolute right-10 bottom-32 text-right border-r border-ivory/25 pr-6 z-10">
+   157→          {heroStats.map((s) => (
+   158→            <div key={s.label}>
+   159→              <p className="font-display text-3xl font-light text-ivory">
+   160→                <Counter value={s.value} suffix={s.suffix} />
+   161→              </p>
+   162→              <p className="mt-1 text-[10px] uppercase tracking-[0.28em] text-ivory/60">{s.label}</p>
+   163→            </div>
+   164→          ))}
+   165→        </div>
+   166→
+   167→        {/* Scroll hint */}
+   168→        <div className="absolute bottom-7 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-10">
+   169→          <span className="text-[10px] uppercase tracking-[0.3em] text-ivory/60">{t('home.scroll')}</span>
+   170→          <motion.span
+   171→            animate={{ scaleY: [0.15, 1, 0.15], opacity: [0.35, 1, 0.35] }}
+   172→            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+   173→            className="w-px h-12 bg-gold-soft origin-top"
+   174→            aria-hidden="true"
+   175→          />
+   176→        </div>
+   177→
+   178→        {/* Hero copy */}
+   179→        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-5 md:px-10 pb-32 md:pb-36">
+   180→          <motion.div
+   181→            initial={{ opacity: 0, y: 36 }}
+   182→            animate={{ opacity: 1, y: 0 }}
+   183→            transition={{ duration: 1, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+   184→            className="max-w-3xl"
+   185→          >
+   186→            <p className="eyebrow text-gold-soft">{t('home.hero.eyebrow')}</p>
+   187→            <h1 className="font-display font-light text-5xl md:text-6xl lg:text-8xl leading-[0.95] mt-6 tracking-tight">
+   188→              <span className="block">{heroHead}</span>
+   189→              <span className="block italic text-gold-soft">{heroTail}</span>
+   190→            </h1>
+   191→            <p className="mt-7 max-w-xl text-base md:text-lg leading-relaxed text-ivory/80">
+   192→              {t('home.hero.intro')}
+   193→            </p>
+   194→            <div className="mt-10 flex flex-wrap items-center gap-4">
+   195→              <GoldButton onClick={() => navigate({ name: 'portfolio' })}>{t('home.hero.cta')}</GoldButton>
+   196→              <button
+   197→                onClick={() => navigate({ name: 'consultation' })}
+   198→                aria-label={t('home.hero.cta2')}
+   199→                className="inline-flex items-center justify-center border border-ivory/40 px-8 py-4 text-[13px] font-semibold uppercase tracking-[0.22em] text-ivory transition-all duration-500 hover:border-gold-soft hover:text-gold-soft cursor-pointer"
+   200→              >
+   201→                {t('home.hero.cta2')}
+   202→              </button>
+   203→            </div>
+   204→          </motion.div>
+   205→        </div>
+   206→      </section>
+   207→
+   208→      {/* ─────────────────── 2 · STUDIO INTRO STATEMENT ─────────────────── */}
+   209→      <section aria-label={t('home.philosophy.eyebrow')} className="py-24 md:py-32">
+   210→        <div ref={studioRef} className="max-w-[1440px] mx-auto px-5 md:px-10">
+   211→          <div className="grid md:grid-cols-12 gap-12 md:gap-16 items-center">
+   212→            <div className="md:col-span-7">
+   213→              <Reveal>
+   214→                <Eyebrow>{t('home.philosophy.eyebrow')}</Eyebrow>
+   215→                <h2 className="font-display text-4xl md:text-6xl font-light leading-[1.05] mt-5 tracking-tight max-w-2xl">
+   216→                  {t('home.philosophy.title')}
+   217→                </h2>
+   218→              </Reveal>
+   219→              <Reveal delay={0.12}>
+   220→                <p className="mt-8 text-base md:text-lg leading-relaxed text-muted-foreground max-w-xl">
+   221→                  {t('home.philosophy.p1')}
+   222→                </p>
+   223→                <p className="mt-5 text-base md:text-lg leading-relaxed text-muted-foreground max-w-xl">
+   224→                  {t('home.philosophy.p2')}
+   225→                </p>
+   226→                <div className="mt-10">
+   227→                  <ArrowLink onClick={() => navigate({ name: 'studio' })}>{t('nav.studio')}</ArrowLink>
+   228→                </div>
+   229→              </Reveal>
+   230→            </div>
+   231→            <div className="md:col-span-5 relative mt-6 md:mt-0">
+   232→              <motion.div style={{ y: yLarge }} className="w-[86%] ml-auto">
+   233→                <div className="img-zoom-wrap aspect-[4/5]">
+   234→                  {/* eslint-disable-next-line @next/next/no-img-element */}
+   235→                  <img
+   236→                    src={IMG.archDetail}
+   237→                    alt="Architectural facade detail study"
+   238→                    loading="lazy"
+   239→                    className="w-full h-full object-cover"
+   240→                  />
+   241→                </div>
+   242→              </motion.div>
+   243→              <motion.div
+   244→                style={{ y: ySmall }}
+   245→                className="absolute -bottom-10 left-0 w-[52%] border-[10px] border-background shadow-2xl"
+   246→              >
+   247→                <div className="img-zoom-wrap aspect-square">
+   248→                  {/* eslint-disable-next-line @next/next/no-img-element */}
+   249→                  <img
+   250→                    src={IMG.model}
+   251→                    alt="Studio timber study model"
+   252→                    loading="lazy"
+   253→                    className="w-full h-full object-cover"
+   254→                  />
+   255→                </div>
+   256→              </motion.div>
+   257→            </div>
+   258→          </div>
+   259→        </div>
+   260→      </section>
+   261→
+   262→      {/* ────────────────────── 3 · FEATURED PROJECTS ────────────────────── */}
+   263→      <section
+   264→        id="featured"
+   265→        aria-label={t('home.featured.title')}
+   266→        className="relative bg-charcoal text-ivory grain py-24 md:py-32 overflow-x-hidden"
+   267→      >
+   268→        <div className="dark">
+   269→          <div className="max-w-[1440px] mx-auto px-5 md:px-10">
+   270→            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8">
+   271→              <SectionHeading
+   272→                dark
+   273→                eyebrow={t('home.featured.eyebrow')}
+   274→                title={t('home.featured.title')}
+   275→                desc={t('home.featured.desc')}
+   276→              />
+   277→              <Reveal delay={0.2} className="shrink-0">
+   278→                <ArrowLink dark onClick={() => navigate({ name: 'portfolio' })}>
+   279→                  {t('common.viewAll')}
+   280→                </ArrowLink>
+   281→              </Reveal>
+   282→            </div>
+   283→
+   284→            {featuredQ.isLoading ? (
+   285→              <PageLoader label={t('common.loading')} />
+   286→            ) : (
+   287→              <div className="mt-16 md:mt-24">
+   288→                {featured.map((p, i) => (
+   289→                  <Reveal key={p.id} delay={0.04 * (i % 3)}>
+   290→                    <article
+   291→                      role="link"
+   292→                      tabIndex={0}
+   293→                      aria-label={pick(p.title, p.titleBn)}
+   294→                      onClick={() => navigate({ name: 'project', slug: p.slug })}
+   295→                      onKeyDown={(e) => {
+   296→                        if (e.key === 'Enter' || e.key === ' ') {
+   297→                          e.preventDefault()
+   298→                          navigate({ name: 'project', slug: p.slug })
+   299→                        }
+   300→                      }}
+   301→                      className="group grid md:grid-cols-12 gap-6 md:gap-10 items-center border-t border-ivory/10 py-10 md:py-14 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-gold"
+   302→                    >
+   303→                      <span className="font-display text-6xl md:text-7xl xl:text-8xl font-light leading-none text-gold/30 md:col-span-1">
+   304→                        {String(i + 1).padStart(2, '0')}
+   305→                      </span>
+   306→                      <div className={cn('md:col-span-6', i % 2 === 1 && 'md:order-3')}>
+   307→                        <div className="img-zoom-wrap aspect-[16/10]">
+   308→                          {/* eslint-disable-next-line @next/next/no-img-element */}
+   309→                          <img
+   310→                            src={p.coverImage}
+   311→                            alt={pick(p.title, p.titleBn)}
+   312→                            loading="lazy"
+   313→                            className="w-full h-full object-cover group-hover:scale-[1.06]"
+   314→                          />
+   315→                        </div>
+   316→                      </div>
+   317→                      <div className={cn('md:col-span-5', i % 2 === 1 && 'md:order-2')}>
+   318→                        <h3 className="font-display text-3xl md:text-5xl font-light leading-tight transition-colors duration-500 group-hover:text-gold-soft">
+   319→                          {pick(p.title, p.titleBn)}
+   320→                        </h3>
+   321→                        <p className="mt-4 text-sm tracking-wide text-ivory/60">
+   322→                          {pick(p.category?.name, p.category?.nameBn)} · {p.location} · {p.completionDate}
+   323→                        </p>
+   324→                        <div className="mt-5">
+   325→                          <StatusPill status={p.status} />
+   326→                        </div>
+   327→                      </div>
+   328→                    </article>
+   329→                  </Reveal>
+   330→                ))}
+   331→                <div className="border-t border-ivory/10" aria-hidden="true" />
+   332→              </div>
+   333→            )}
+   334→          </div>
+   335→        </div>
+   336→      </section>
+   337→
+   338→      {/* ───────────────────── 4 · RESIDENTIAL SHOWCASE ───────────────────── */}
+   339→      <section aria-label={t('home.residential.title')} className="py-24 md:py-32">
+   340→        <div className="max-w-[1440px] mx-auto px-5 md:px-10 grid md:grid-cols-12 gap-10 md:gap-16 items-center">
+   341→          <Reveal className="md:col-span-7">
+   342→            <div className="img-zoom-wrap aspect-[4/3]">
+   343→              {/* eslint-disable-next-line @next/next/no-img-element */}
+   344→              <img
+   345→                src={IMG.poolVilla}
+   346→                alt={t('home.residential.title')}
+   347→                loading="lazy"
+   348→                className="w-full h-full object-cover"
+   349→              />
+   350→            </div>
+   351→          </Reveal>
+   352→          <div className="md:col-span-5">
+   353→            <Reveal>
+   354→              <Eyebrow>{t('home.residential.eyebrow')}</Eyebrow>
+   355→              <h2 className="font-display text-3xl md:text-5xl font-light leading-[1.1] mt-5 tracking-tight">
+   356→                {t('home.residential.title')}
+   357→              </h2>
+   358→              <p className="mt-6 leading-relaxed text-muted-foreground">{t('home.residential.desc')}</p>
+   359→              {svcResidential?.priceFrom && (
+   360→                <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep dark:text-gold-soft">
+   361→                  {t('services.priceFrom')} — {svcResidential.priceFrom}
+   362→                </p>
+   363→              )}
+   364→              <div className="mt-8">
+   365→                <ArrowLink onClick={() => navigate({ name: 'service', slug: 'residential' })}>
+   366→                  {t('home.residential.cta')}
+   367→                </ArrowLink>
+   368→              </div>
+   369→            </Reveal>
+   370→          </div>
+   371→        </div>
+   372→      </section>
+   373→
+   374→      {/* ───────────────────── 5 · INTERIOR SHOWCASE ───────────────────── */}
+   375→      <section aria-label={t('home.interior.title')} className="py-24 md:py-32 overflow-x-hidden">
+   376→        <div className="max-w-[1440px] mx-auto px-5 md:px-10 grid md:grid-cols-12 gap-10 md:gap-16 items-center">
+   377→          <div className="md:col-span-5 order-2 md:order-1">
+   378→            <Reveal>
+   379→              <Eyebrow>{t('home.interior.eyebrow')}</Eyebrow>
+   380→              <h2 className="font-display text-3xl md:text-5xl font-light leading-[1.1] mt-5 tracking-tight">
+   381→                {t('home.interior.title')}
+   382→              </h2>
+   383→              <p className="mt-6 leading-relaxed text-muted-foreground">{t('home.interior.desc')}</p>
+   384→              {svcInterior?.priceFrom && (
+   385→                <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep dark:text-gold-soft">
+   386→                  {t('services.priceFrom')} — {svcInterior.priceFrom}
+   387→                </p>
+   388→              )}
+   389→              <div className="mt-8">
+   390→                <ArrowLink onClick={() => navigate({ name: 'service', slug: 'interior' })}>
+   391→                  {t('home.interior.cta')}
+   392→                </ArrowLink>
+   393→              </div>
+   394→            </Reveal>
+   395→          </div>
+   396→          <div className="md:col-span-7 order-1 md:order-2 relative pb-10 md:pb-0">
+   397→            <div className="img-zoom-wrap aspect-[3/4] md:aspect-[4/5] w-full md:w-[78%] ml-auto">
+   398→              {/* eslint-disable-next-line @next/next/no-img-element */}
+   399→              <img
+   400→                src={IMG.livingGold}
+   401→                alt={t('home.interior.title')}
+   402→                loading="lazy"
+   403→                className="w-full h-full object-cover"
+   404→              />
+   405→            </div>
+   406→            <div className="absolute bottom-0 left-0 w-[52%] md:w-[44%] border-[10px] border-background shadow-2xl">
+   407→              <div className="img-zoom-wrap aspect-[4/3]">
+   408→                {/* eslint-disable-next-line @next/next/no-img-element */}
+   409→                <img
+   410→                  src={IMG.dining}
+   411→                  alt="Dining room under sculptural light"
+   412→                  loading="lazy"
+   413→                  className="w-full h-full object-cover"
+   414→                />
+   415→              </div>
+   416→            </div>
+   417→          </div>
+   418→        </div>
+   419→      </section>
+   420→
+   421→      {/* ───────────────────── 6 · COMMERCIAL STRIP ───────────────────── */}
+   422→      <section
+   423→        aria-label={t('home.commercial.title')}
+   424→        className="relative bg-charcoal-soft text-ivory py-24 md:py-32 overflow-hidden"
+   425→      >
+   426→        <div className="dark">
+   427→          <div className="max-w-[1440px] mx-auto px-5 md:px-10">
+   428→            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8">
+   429→              <SectionHeading
+   430→                dark
+   431→                eyebrow={t('home.commercial.eyebrow')}
+   432→                title={t('home.commercial.title')}
+   433→                desc={t('home.commercial.desc')}
+   434→              />
+   435→              <Reveal delay={0.2} className="shrink-0">
+   436→                <ArrowLink dark onClick={() => navigate({ name: 'service', slug: 'commercial' })}>
+   437→                  {t('home.commercial.cta')}
+   438→                </ArrowLink>
+   439→              </Reveal>
+   440→            </div>
+   441→          </div>
+   442→          <div className="mt-14 md:mt-20 overflow-x-auto scroll-hidden">
+   443→            <div className="flex gap-6 px-5 md:px-10 w-max">
+   444→              {commercialCards.map((c) => (
+   445→                <figure key={c.tag} className="relative shrink-0 w-[82vw] md:w-[46rem] img-zoom-wrap">
+   446→                  <div className="aspect-[16/10]">
+   447→                    {/* eslint-disable-next-line @next/next/no-img-element */}
+   448→                    <img src={c.img} alt={c.caption} loading="lazy" className="w-full h-full object-cover" />
+   449→                  </div>
+   450→                  <figcaption className="absolute bottom-0 left-0 right-0 p-6 md:p-8 bg-gradient-to-t from-charcoal/90 via-charcoal/40 to-transparent">
+   451→                    <p className="eyebrow text-gold-soft">{c.tag}</p>
+   452→                    <p className="font-display text-2xl md:text-3xl font-light mt-2">{c.caption}</p>
+   453→                  </figcaption>
+   454→                </figure>
+   455→              ))}
+   456→            </div>
+   457→          </div>
+   458→        </div>
+   459→      </section>
+   460→
+   461→      {/* ─────────────────── 7 · 3D VISUALIZATION SHOWCASE ─────────────────── */}
+   462→      <section aria-label={t('home.viz.title')} className="py-24 md:py-32">
+   463→        <div className="max-w-[1440px] mx-auto px-5 md:px-10 grid md:grid-cols-12 gap-10 md:gap-16 items-center">
+   464→          <div className="md:col-span-5">
+   465→            <Reveal>
+   466→              <Eyebrow>{t('home.viz.eyebrow')}</Eyebrow>
+   467→              <h2 className="font-display text-3xl md:text-5xl font-light leading-[1.1] mt-5 tracking-tight">
+   468→                {t('home.viz.title')}
+   469→              </h2>
+   470→              <p className="mt-6 leading-relaxed text-muted-foreground">{t('home.viz.desc')}</p>
+   471→              {svcViz?.priceFrom && (
+   472→                <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.25em] text-gold-deep dark:text-gold-soft">
+   473→                  {t('services.priceFrom')} — {svcViz.priceFrom}
+   474→                </p>
+   475→              )}
+   476→              <div className="mt-8">
+   477→                <ArrowLink onClick={() => navigate({ name: 'service', slug: 'visualization' })}>
+   478→                  {t('home.viz.cta')}
+   479→                </ArrowLink>
+   480→              </div>
+   481→            </Reveal>
+   482→          </div>
+   483→          <Reveal className="md:col-span-7">
+   484→            <div className="relative">
+   485→              <span aria-hidden="true" className="absolute -top-3 -left-3 w-10 h-10 border-t-2 border-l-2 border-gold" />
+   486→              <span aria-hidden="true" className="absolute -top-3 -right-3 w-10 h-10 border-t-2 border-r-2 border-gold" />
+   487→              <span aria-hidden="true" className="absolute -bottom-3 -left-3 w-10 h-10 border-b-2 border-l-2 border-gold" />
+   488→              <span aria-hidden="true" className="absolute -bottom-3 -right-3 w-10 h-10 border-b-2 border-r-2 border-gold" />
+   489→              <div className="img-zoom-wrap aspect-[16/10]">
+   490→                {/* eslint-disable-next-line @next/next/no-img-element */}
+   491→                <img
+   492→                  src={IMG.render3d}
+   493→                  alt={t('home.viz.title')}
+   494→                  loading="lazy"
+   495→                  className="w-full h-full object-cover"
+   496→                />
+   497→              </div>
+   498→              <div className="absolute -bottom-5 right-8 bg-charcoal text-ivory border border-gold/50 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.3em]">
+   499→                PHOTOREAL ENGINE v4
+   500→              </div>
+   501→            </div>
+   502→          </Reveal>
+   503→        </div>
+   504→      </section>
+   505→
+   506→      {/* ─────────────────────────── 8 · MARQUEE BAND ─────────────────────────── */}
+   507→      <section aria-label="Studio disciplines" className="bg-sand/40 dark:bg-secondary py-8 overflow-hidden">
+   508→        <div className="-rotate-1 scale-105">
+   509→          <Marquee items={DISCIPLINES} />
+   510→        </div>
+   511→      </section>
+   512→
+   513→      {/* ─────────────────────── 9 · DESIGN PROCESS TEASER ─────────────────────── */}
+   514→      <section aria-label={t('process.title')} className="py-24 md:py-32">
+   515→        <div className="max-w-[1440px] mx-auto px-5 md:px-10">
+   516→          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-14 md:mb-20">
+   517→            <Reveal>
+   518→              <Eyebrow>{lang === 'bn' ? 'আমাদের পদ্ধতি' : 'Our Method'}</Eyebrow>
+   519→              <h2 className="font-display text-4xl md:text-6xl font-light leading-[1.05] mt-5 tracking-tight">
+   520→                {t('process.title')}
+   521→              </h2>
+   522→            </Reveal>
+   523→            <Reveal delay={0.15} className="shrink-0">
+   524→              <ArrowLink onClick={() => navigate({ name: 'process' })}>{t('nav.explore')}</ArrowLink>
+   525→            </Reveal>
+   526→          </div>
+   527→          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
+   528→            {processSteps.map((s) => (
+   529→              <Reveal key={s.n} delay={Number(s.n) * 0.06} className="h-full">
+   530→                <div className="border-t border-gold/40 pt-6 h-full">
+   531→                  <span className="font-display text-5xl font-light text-gold/50">{s.n}</span>
+   532→                  <h3 className="font-display text-2xl font-light mt-4">{s.title}</h3>
+   533→                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{s.desc}</p>
+   534→                </div>
+   535→              </Reveal>
+   536→            ))}
+   537→          </div>
+   538→        </div>
+   539→      </section>
+   540→
+   541→      {/* ─────────────────────── 10 · BEFORE & AFTER TEASER ─────────────────────── */}
+   542→      <section aria-label={t('home.beforeafter.title')} className="py-24 md:py-32 bg-ivory-deep/50 dark:bg-secondary/40">
+   543→        <div className="max-w-[1440px] mx-auto px-5 md:px-10 grid md:grid-cols-12 gap-10 md:gap-16 items-center">
+   544→          <div className="md:col-span-5">
+   545→            <Reveal>
+   546→              <Eyebrow>{t('home.beforeafter.eyebrow')}</Eyebrow>
+   547→              <h2 className="font-display text-3xl md:text-5xl font-light leading-[1.1] mt-5 tracking-tight">
+   548→                {t('home.beforeafter.title')}
+   549→              </h2>
+   550→              <p className="mt-6 leading-relaxed text-muted-foreground">{t('home.beforeafter.desc')}</p>
+   551→              <div className="mt-8">
+   552→                <ArrowLink onClick={() => navigate({ name: 'before-after' })}>{t('common.viewAll')}</ArrowLink>
+   553→              </div>
+   554→            </Reveal>
+   555→          </div>
+   556→          <Reveal className="md:col-span-7">
+   557→            <BeforeAfterSlider
+   558→              before={IMG.site1}
+   559→              after={IMG.modernHouse}
+   560→              beforeLabel={lang === 'bn' ? 'আগে' : 'Before'}
+   561→              afterLabel={lang === 'bn' ? 'পরে' : 'After'}
+   562→              heightClass="h-[420px]"
+   563→            />
+   564→          </Reveal>
+   565→        </div>
+   566→      </section>
+   567→
+   568→      {/* ─────────────────────── 11 · MEET THE ARCHITECTS ─────────────────────── */}
+   569→      <section aria-label={t('home.team.title')} className="py-24 md:py-32">
+   570→        <div className="max-w-[1440px] mx-auto px-5 md:px-10">
+   571→          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-14 md:mb-16">
+   572→            <SectionHeading
+   573→              eyebrow={t('home.team.eyebrow')}
+   574→              title={t('home.team.title')}
+   575→              desc={t('home.team.desc')}
+   576→            />
+   577→            <Reveal delay={0.2} className="shrink-0">
+   578→              <ArrowLink onClick={() => navigate({ name: 'team' })}>{t('home.team.cta')}</ArrowLink>
+   579→            </Reveal>
+   580→          </div>
+   581→          {teamQ.isLoading ? (
+   582→            <PageLoader label={t('common.loading')} />
+   583→          ) : (
+   584→            <div className="flex gap-6 overflow-x-auto scroll-hidden pb-2">
+   585→              {teamShown.map((m) => (
+   586→                <figure key={m.id} className="shrink-0 w-[70%] sm:w-[46%] lg:w-[calc(25%-18px)] group">
+   587→                  <div className="img-zoom-wrap aspect-[3/4] grayscale group-hover:grayscale-0 transition-all duration-700">
+   588→                    {/* eslint-disable-next-line @next/next/no-img-element */}
+   589→                    <img
+   590→                      src={m.photo}
+   591→                      alt={pick(m.name, m.nameBn)}
+   592→                      loading="lazy"
+   593→                      className="w-full h-full object-cover"
+   594→                    />
+   595→                  </div>
+   596→                  <figcaption className="mt-5">
+   597→                    <p className="font-display text-xl font-light">{pick(m.name, m.nameBn)}</p>
+   598→                    <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+   599→                      {pick(m.role, m.roleBn)}
+   600→                    </p>
+   601→                  </figcaption>
+   602→                </figure>
+   603→              ))}
+   604→            </div>
+   605→          )}
+   606→        </div>
+   607→      </section>
+   608→
+   609→      {/* ─────────────────────── 12 · TESTIMONIALS CAROUSEL ─────────────────────── */}
+   610→      <section
+   611→        aria-label={t('home.testimonials.title')}
+   612→        className="relative bg-charcoal text-ivory grain py-24 md:py-32 overflow-hidden"
+   613→      >
+   614→        <div className="dark">
+   615→          <div className="max-w-[1440px] mx-auto px-5 md:px-10">
+   616→            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-14 md:mb-16">
+   617→              <SectionHeading dark eyebrow={t('home.testimonials.eyebrow')} title={t('home.testimonials.title')} />
+   618→              <Reveal delay={0.2} className="shrink-0">
+   619→                <ArrowLink dark onClick={() => navigate({ name: 'testimonials' })}>
+   620→                  {t('home.testimonials.cta')}
+   621→                </ArrowLink>
+   622→              </Reveal>
+   623→            </div>
+   624→
+   625→            {activeQuote && (
+   626→              <div className="relative max-w-4xl">
+   627→                <span
+   628→                  aria-hidden="true"
+   629→                  className="absolute -top-12 -left-1 md:-left-8 font-display text-[110px] md:text-[160px] leading-none text-gold/25 select-none pointer-events-none"
+   630→                >
+   631→                  &ldquo;
+   632→                </span>
+   633→                <AnimatePresence mode="wait">
+   634→                  <motion.blockquote
+   635→                    key={activeQuote.id}
+   636→                    initial={{ opacity: 0, y: 16 }}
+   637→                    animate={{ opacity: 1, y: 0 }}
+   638→                    exit={{ opacity: 0, y: -16 }}
+   639→                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+   640→                    className="relative"
+   641→                  >
+   642→                    <p className="font-display text-2xl md:text-4xl font-light italic leading-snug text-ivory">
+   643→                      {pick(activeQuote.quote, activeQuote.quoteBn)}
+   644→                    </p>
+   645→                    <div className="mt-8 flex flex-wrap items-center gap-4">
+   646→                      {activeQuote.photo && (
+   647→                        <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
+   648→                          {/* eslint-disable-next-line @next/next/no-img-element */}
+   649→                          <img
+   650→                            src={activeQuote.photo}
+   651→                            alt={activeQuote.clientName}
+   652→                            loading="lazy"
+   653→                            className="w-full h-full object-cover"
+   654→                          />
+   655→                        </div>
+   656→                      )}
+   657→                      <div>
+   658→                        <p className="font-display text-lg">{activeQuote.clientName}</p>
+   659→                        <p className="text-sm text-ivory/60">
+   660→                          {[activeQuote.clientRole, activeQuote.clientCompany].filter(Boolean).join(' · ')}
+   661→                        </p>
+   662→                      </div>
+   663→                      <span
+   664→                        className="ml-auto text-gold-soft tracking-[0.2em] text-base"
+   665→                        aria-label={`${activeQuote.rating} / 5`}
+   666→                      >
+   667→                        {'★'.repeat(Math.max(0, Math.min(5, activeQuote.rating)))}
+   668→                      </span>
+   669→                    </div>
+   670→                  </motion.blockquote>
+   671→                </AnimatePresence>
+   672→
+   673→                {quoteList.length > 1 && (
+   674→                  <div className="mt-10 flex items-center gap-6">
+   675→                    <div className="flex items-center gap-3">
+   676→                      <button
+   677→                        onClick={() => setQuoteIndex((i) => (i - 1 + quoteList.length) % quoteList.length)}
+   678→                        aria-label={lang === 'bn' ? 'পূর্ববর্তী প্রশংসাপত্র' : 'Previous testimonial'}
+   679→                        className="p-3 border border-ivory/25 hover:border-gold-soft hover:text-gold-soft transition-colors duration-300 cursor-pointer"
+   680→                      >
+   681→                        <ChevronLeft size={18} />
+   682→                      </button>
+   683→                      <button
+   684→                        onClick={() => setQuoteIndex((i) => (i + 1) % quoteList.length)}
+   685→                        aria-label={lang === 'bn' ? 'পরবর্তী প্রশংসাপত্র' : 'Next testimonial'}
+   686→                        className="p-3 border border-ivory/25 hover:border-gold-soft hover:text-gold-soft transition-colors duration-300 cursor-pointer"
+   687→                      >
+   688→                        <ChevronRight size={18} />
+   689→                      </button>
+   690→                    </div>
+   691→                    <div className="flex items-center gap-2.5">
+   692→                      {quoteList.map((q, i) => (
+   693→                        <button
+   694→                          key={q.id}
+   695→                          onClick={() => setQuoteIndex(i)}
+   696→                          aria-label={`Testimonial ${i + 1}`}
+   697→                          className={cn(
+   698→                            'w-2 h-2 rotate-45 transition-all duration-300 cursor-pointer',
+   699→                            i === quoteIndex % quoteList.length ? 'bg-gold-soft' : 'bg-ivory/30 hover:bg-ivory/60'
+   700→                          )}
+   701→                        />
+   702→                      ))}
+   703→                    </div>
+   704→                  </div>
+   705→                )}
+   706→              </div>
+   707→            )}
+   708→          </div>
+   709→        </div>
+   710→      </section>
+   711→
+   712→      {/* ─────────────────────────── 13 · JOURNAL PREVIEW ─────────────────────────── */}
+   713→      <section aria-label={t('home.journal.title')} className="py-24 md:py-32">
+   714→        <div className="max-w-[1440px] mx-auto px-5 md:px-10">
+   715→          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-14 md:mb-16">
+   716→            <SectionHeading
+   717→              eyebrow={t('home.journal.eyebrow')}
+   718→              title={t('home.journal.title')}
+   719→              desc={t('home.journal.desc')}
+   720→            />
+   721→            <Reveal delay={0.2} className="shrink-0">
+   722→              <ArrowLink onClick={() => navigate({ name: 'journal' })}>{t('home.journal.cta')}</ArrowLink>
+   723→            </Reveal>
+   724→          </div>
+   725→          {blogQ.isLoading ? (
+   726→            <PageLoader label={t('common.loading')} />
+   727→          ) : (
+   728→            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+   729→              {posts.map((post) => (
+   730→                <article
+   731→                  key={post.id}
+   732→                  role="link"
+   733→                  tabIndex={0}
+   734→                  aria-label={pick(post.title, post.titleBn)}
+   735→                  onClick={() => navigate({ name: 'article', slug: post.slug })}
+   736→                  onKeyDown={(e) => {
+   737→                    if (e.key === 'Enter' || e.key === ' ') {
+   738→                      e.preventDefault()
+   739→                      navigate({ name: 'article', slug: post.slug })
+   740→                    }
+   741→                  }}
+   742→                  className="group cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-gold"
+   743→                >
+   744→                  <div className="img-zoom-wrap aspect-[16/11]">
+   745→                    {/* eslint-disable-next-line @next/next/no-img-element */}
+   746→                    <img
+   747→                      src={post.cover || IMG.archDetail}
+   748→                      alt={pick(post.title, post.titleBn)}
+   749→                      loading="lazy"
+   750→                      className="w-full h-full object-cover"
+   751→                    />
+   752→                  </div>
+   753→                  <p className="eyebrow text-gold-deep dark:text-gold-soft mt-6">{post.category}</p>
+   754→                  <h3 className="font-display text-xl md:text-2xl font-light leading-snug mt-3 transition-colors duration-300 group-hover:text-gold-deep dark:group-hover:text-gold-soft clamp-2">
+   755→                    {pick(post.title, post.titleBn)}
+   756→                  </h3>
+   757→                  <p className="mt-3 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+   758→                    {fmtDate(post.publishedAt)} · {post.readMinutes} {t('journal.minRead')}
+   759→                  </p>
+   760→                </article>
+   761→              ))}
+   762→            </div>
+   763→          )}
+   764→        </div>
+   765→      </section>
+   766→
+   767→      {/* ───────────────────────── 14 · CONSULTATION CTA BAND ───────────────────────── */}
+   768→      <section
+   769→        aria-label={t('home.cta.title')}
+   770→        className="relative bg-gold text-charcoal py-24 md:py-32 overflow-hidden"
+   771→      >
+   772→        <span
+   773→          aria-hidden="true"
+   774→          className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
+   775→        >
+   776→          <span className="font-display text-[22vw] leading-none tracking-[0.08em] text-outline opacity-10 whitespace-nowrap">
+   777→            ARCHORA
+   778→          </span>
+   779→        </span>
+   780→        <div className="relative max-w-[1440px] mx-auto px-5 md:px-10">
+   781→          <Reveal>
+   782→            <h2 className="font-display text-5xl md:text-7xl font-light leading-[1.02] tracking-tight max-w-4xl">
+   783→              {t('home.cta.title')}
+   784→            </h2>
+   785→            <p className="mt-6 max-w-xl text-base md:text-lg leading-relaxed text-charcoal/80">
+   786→              {t('home.cta.desc')}
+   787→            </p>
+   788→            <button
+   789→              onClick={() => navigate({ name: 'consultation' })}
+   790→              aria-label={t('home.cta.button')}
+   791→              className="mt-10 inline-flex items-center bg-charcoal text-ivory px-10 py-5 text-xs font-semibold uppercase tracking-[0.25em] hover:bg-charcoal-soft transition-colors duration-500 cursor-pointer"
+   792→            >
+   793→              {t('home.cta.button')}
+   794→            </button>
+   795→          </Reveal>
+   796→        </div>
+   797→      </section>
+   798→    </>
+   799→  )
+   800→}
+   801→

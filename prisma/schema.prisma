@@ -1,0 +1,344 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── IDENTITY & ACCESS ───────────────────────────
+
+model Role {
+  id          String      @id @default(cuid())
+  name        String      @unique // SUPER_ADMIN | ADMIN | EDITOR
+  description String?
+  permissions String      @default("[]") // JSON array of permission codes
+  adminUsers  AdminUser[]
+  createdAt   DateTime    @default(now())
+}
+
+model AdminUser {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  name         String
+  role         Role?        @relation(fields: [roleId], references: [id])
+  roleId       String?
+  isActive     Boolean      @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  activityLogs ActivityLog[]
+  assigned     ConsultationRequest[] @relation("AssignedConsultations")
+}
+
+model Client {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  name           String
+  phone          String?
+  company        String?
+  address        String?
+  avatarUrl      String?
+  internalNotes  String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  clientProjects ClientProject[]
+  consultations  ConsultationRequest[]
+  quotations     Quotation[]
+  notifications  Notification[]
+}
+
+// ─────────────────────────────── TEAM ───────────────────────────────
+
+model TeamMember {
+  id         String  @id @default(cuid())
+  name       String
+  nameBn     String?
+  role       String
+  roleBn     String?
+  bio        String?
+  bioBn      String?
+  photo      String
+  email      String?
+  phone      String?
+  linkedin   String?
+  instagram  String?
+  order      Int     @default(0)
+  isFeatured Boolean @default(false)
+  isActive   Boolean @default(true)
+  createdAt  DateTime @default(now())
+}
+
+// ────────────────────────────── PROJECTS ──────────────────────────────
+
+model ProjectCategory {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  nameBn      String?
+  description String?
+  order       Int       @default(0)
+  projects    Project[]
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  titleBn       String?
+  categoryId    String?
+  category      ProjectCategory? @relation(fields: [categoryId], references: [id])
+  location      String?
+  clientName    String?
+  clientPrivate Boolean   @default(true)
+  description   String?
+  descriptionBn String?
+  concept       String?
+  conceptBn     String?
+  completionDate String?
+  size          String?
+  status        String    @default("COMPLETED") // UPCOMING | ONGOING | COMPLETED
+  coverImage    String
+  videoUrl      String?
+  specs         String?   // JSON [{label,value}]
+  isFeatured    Boolean   @default(false)
+  order         Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  images        ProjectImage[]
+  clientProjects ClientProject[]
+  quotations    Quotation[]
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  captionBn String?
+  type      String  @default("GALLERY") // GALLERY | RENDER | BEFORE | AFTER | CONSTRUCTION
+  order     Int     @default(0)
+}
+
+// ────────────────────────────── SERVICES ──────────────────────────────
+
+model Service {
+  id            String  @id @default(cuid())
+  slug          String  @unique
+  title         String
+  titleBn       String?
+  excerpt       String?
+  excerptBn     String?
+  description   String?
+  descriptionBn String?
+  image         String?
+  icon          String?
+  features      String? // JSON array [{title, desc}]
+  priceFrom     String?
+  order         Int     @default(0)
+  isActive      Boolean @default(true)
+}
+
+// ───────────────────── CONSULTATIONS & QUOTATIONS ─────────────────────
+
+model ConsultationRequest {
+  id            String    @id @default(cuid())
+  ref           String    @unique // AR-C-XXXX
+  name          String
+  phone         String
+  email         String
+  projectType   String
+  propertyType  String?
+  size          String?
+  location      String?
+  budget        String?
+  preferredDate String?
+  message       String?
+  refImages     String?   // JSON array of urls
+  status        String    @default("PENDING") // PENDING | APPROVED | SCHEDULED | COMPLETED | REJECTED
+  adminNotes    String?
+  assignedToId  String?
+  assignedTo    AdminUser? @relation("AssignedConsultations", fields: [assignedToId], references: [id])
+  clientId      String?
+  client        Client?   @relation(fields: [clientId], references: [id])
+  appointment   ConsultationAppointment?
+  quotations    Quotation[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model ConsultationAppointment {
+  id             String             @id @default(cuid())
+  consultationId String             @unique
+  consultation   ConsultationRequest @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  scheduledAt    DateTime
+  mode           String             @default("IN_PERSON") // IN_PERSON | VIDEO | PHONE
+  meetingNote    String?
+  createdAt      DateTime           @default(now())
+}
+
+model Quotation {
+  id             String    @id @default(cuid())
+  quoteNumber    String    @unique
+  clientId       String
+  client         Client    @relation(fields: [clientId], references: [id])
+  consultationId String?
+  consultation   ConsultationRequest? @relation(fields: [consultationId], references: [id])
+  projectId      String?
+  project        Project?  @relation(fields: [projectId], references: [id])
+  title          String
+  projectScope   String?
+  timeline       String?
+  validUntil     String?
+  subtotal       Float     @default(0)
+  taxRate        Float     @default(0)
+  discount       Float     @default(0)
+  total          Float     @default(0)
+  currency       String    @default("USD")
+  status         String    @default("DRAFT") // DRAFT | SENT | VIEWED | ACCEPTED | DECLINED | EXPIRED
+  terms          String?
+  noteToClient   String?
+  accessToken    String    @unique
+  sentAt         DateTime?
+  viewedAt       DateTime?
+  respondedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  items          QuotationItem[]
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  description String
+  detail      String?
+  quantity    Float     @default(1)
+  unit        String    @default("lot")
+  unitPrice   Float     @default(0)
+  total       Float     @default(0)
+  order       Int       @default(0)
+}
+
+// ───────────────────────── CLIENT PROJECT DELIVERY ─────────────────────────
+
+model ClientProject {
+  id         String  @id @default(cuid())
+  clientId   String
+  client     Client  @relation(fields: [clientId], references: [id])
+  projectId  String
+  project    Project @relation(fields: [projectId], references: [id])
+  role       String  @default("OWNER")
+  progress   Int     @default(0)
+  startedAt  String?
+  dueDate    String?
+  createdAt  DateTime @default(now())
+  milestones ProjectMilestone[]
+  documents  ProjectDocument[]
+
+  @@unique([clientId, projectId])
+}
+
+model ProjectMilestone {
+  id              String        @id @default(cuid())
+  clientProjectId String
+  clientProject   ClientProject @relation(fields: [clientProjectId], references: [id], onDelete: Cascade)
+  title           String
+  titleBn         String?
+  description     String?
+  dueDate         String?
+  completedAt     String?
+  status          String        @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED
+  order           Int           @default(0)
+}
+
+model ProjectDocument {
+  id              String        @id @default(cuid())
+  clientProjectId String
+  clientProject   ClientProject @relation(fields: [clientProjectId], references: [id], onDelete: Cascade)
+  name            String
+  url             String
+  type            String        @default("PDF")
+  uploadedAt      DateTime      @default(now())
+}
+
+// ─────────────────────────────── CONTENT ───────────────────────────────
+
+model Testimonial {
+  id            String   @id @default(cuid())
+  clientName    String
+  clientRole    String?
+  clientCompany String?
+  projectRef    String?
+  rating        Int      @default(5)
+  quote         String
+  quoteBn       String?
+  photo         String?
+  isFeatured    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  titleBn     String?
+  excerpt     String?
+  excerptBn   String?
+  content     String?
+  contentBn   String?
+  cover       String?
+  author      String   @default("ARCHORA Studio")
+  category    String   @default("Journal")
+  tags        String?
+  readMinutes Int      @default(5)
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
+
+model MediaLibrary {
+  id        String   @id @default(cuid())
+  url       String   @unique
+  title     String?
+  folder    String   @default("general")
+  source    String   @default("URL") // URL | UPLOAD
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  audience  String   @default("CLIENT") // CLIENT | ADMIN
+  title     String
+  body      String?
+  type      String   @default("INFO") // INFO | SUCCESS | WARNING | QUOTATION | MILESTONE
+  read      Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+}
+
+model WebsiteSettings {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model ActivityLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      AdminUser? @relation(fields: [userId], references: [id])
+  userEmail String?
+  action    String
+  entity    String?
+  entityId  String?
+  detail    String?
+  ip        String?
+  createdAt DateTime   @default(now())
+}
