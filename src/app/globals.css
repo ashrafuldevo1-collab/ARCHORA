@@ -144,9 +144,17 @@
     @apply bg-background text-foreground;
     font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   html {
     scroll-behavior: smooth;
+  }
+  /* Professional typesetting: no orphan words in headings, better rag in paragraphs */
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  p, li {
+    text-wrap: pretty;
   }
   ::selection {
     background: var(--gold);
@@ -164,6 +172,17 @@
 }
 body.lang-bn {
   font-family: var(--font-body-bn), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+/* Bangla script: extra leading for stacked conjuncts and matras */
+body.lang-bn {
+  line-height: 1.75;
+}
+body.lang-bn .font-display {
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+body.lang-bn .eyebrow {
+  letter-spacing: 0.2em;
 }
 
 /* ── Editorial helpers ── */

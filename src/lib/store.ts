@@ -96,9 +96,13 @@ export const useApp = create<AppState>()(
       },
       setMenuOpen: (menuOpen) => set({ menuOpen }),
       syncFromHash: () => {
-        if (typeof window !== 'undefined') {
-          const v = hashToView(window.location.hash)
-          set({ view: v, menuOpen: false })
+        if (typeof window === 'undefined') return
+        const v = hashToView(window.location.hash)
+        const prev = useApp.getState().view
+        set({ view: v, menuOpen: false })
+        // Scroll to top whenever the view actually changes (hash link, back/forward)
+        if (JSON.stringify(prev) !== JSON.stringify(v)) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
         }
       },
     }),

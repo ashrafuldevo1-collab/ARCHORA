@@ -80,15 +80,15 @@ export const IMG = {
   drafting: u('photo-1429497419816-9ca5cfb4571a'),
   materialBoard: u('photo-1615873968403-89e068629265'),
 
-  // Portraits (studio license)
-  p1: u('photo-1507003211169-0a1dd7228f2d', 800),
-  p2: u('photo-1573496359142-b8d87734a5a2', 800),
-  p3: u('photo-1560250097-0b93528c311a', 800),
-  p4: u('photo-1438761681033-6461ffad8d80', 800),
-  p5: u('photo-1472099645785-5658abf4ff4e', 800),
-  p6: u('photo-1524504388940-b1c1722653e1', 800),
-  p7: u('photo-1544005313-94ddf0286df2', 800),
-  p8: u('photo-1547425260-76bcadfb4f2c', 800),
+  // Team portraits — elegant, featureless studio silhouettes (local assets, brand palette)
+  teamAyesha: '/images/team/ayesha-rahman.jpg',
+  teamDaniel: '/images/team/daniel-okafor.jpg',
+  teamSofia: '/images/team/sofia-marchetti.jpg',
+  teamArif: '/images/team/arif-chowdhury.jpg',
+  teamPriya: '/images/team/priya-nair.jpg',
+  teamMarcus: '/images/team/marcus-hale.jpg',
+  teamNadia: '/images/team/nadia-islam.jpg',
+  teamKenji: '/images/team/kenji-watanabe.jpg',
 }
 
 export const ALL_IMAGES = Object.values(IMG)

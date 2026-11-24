@@ -397,7 +397,7 @@ function FormField({
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-3">
-        <Label htmlFor={id} className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+        <Label htmlFor={id} className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
           {label}
           {required && <span className="ml-1 text-gold-deep dark:text-gold-soft">*</span>}
         </Label>
@@ -415,7 +415,7 @@ export function ConsultationView() {
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<ConsultForm>(emptyForm)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [uploaded, setUploaded] = useState<string[]>([])
+  const [uploaded, setUploaded] = useState<{ url: string; preview: string }[]>([])
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -483,9 +483,12 @@ export function ConsultationView() {
       try {
         const fd = new FormData()
         fd.append('file', file)
+        fd.append('purpose', 'consultation-ref')
         // apiFetch posts FormData with same-origin credentials and no Content-Type header (browser sets multipart)
-        const res = await apiFetch<{ url: string; name: string }>('/api/upload', { method: 'POST', body: fd })
-        setUploaded((prev) => (prev.includes(res.url) ? prev : [...prev, res.url]))
+        const res = await apiFetch<{ url: string; previewUrl: string; name: string }>('/api/upload', { method: 'POST', body: fd })
+        setUploaded((prev) =>
+          prev.some((u) => u.url === res.url) ? prev : [...prev, { url: res.url, preview: res.previewUrl }]
+        )
       } catch (err) {
         const msg = err instanceof Error ? err.message : t('common.error')
         toast.error(msg)
@@ -513,7 +516,7 @@ export function ConsultationView() {
           budget: form.budget || undefined,
           preferredDate: form.preferredDate || undefined,
           message: form.message.trim() || undefined,
-          refImages: uploaded,
+          refImages: uploaded.map((u) => u.url),
         }),
       })
       setRefNo(res.ref)
@@ -567,7 +570,7 @@ export function ConsultationView() {
                 <AssuranceList dark />
               </div>
               <div className="img-zoom-wrap aspect-[4/3] mt-10 overflow-hidden border border-gold/20">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img src={IMG.penthouse} alt="Penthouse interior designed by ARCHORA" loading="lazy" className="w-full h-full object-cover" />
               </div>
             </aside>
@@ -820,15 +823,14 @@ export function ConsultationView() {
                           </FormField>
                           {uploaded.length > 0 && (
                             <div className="flex flex-wrap gap-4 mt-5">
-                              {uploaded.map((url) => (
-                                <div key={url} className="relative">
+                              {uploaded.map((u) => (
+                                <div key={u.url} className="relative">
                                   <div className="w-24 h-24 overflow-hidden border border-border">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={url} alt="Reference upload" loading="lazy" className="w-full h-full object-cover" />
+                                    <img src={u.preview} alt="Reference upload" loading="lazy" className="w-full h-full object-cover" />
                                   </div>
                                   <button
                                     type="button"
-                                    onClick={() => setUploaded((prev) => prev.filter((u) => u !== url))}
+                                    onClick={() => setUploaded((prev) => prev.filter((x) => x.url !== u.url))}
                                     className="absolute -top-3 -right-3 h-11 w-11 flex items-center justify-center rounded-full bg-charcoal text-ivory shadow-md cursor-pointer hover:bg-destructive transition-colors"
                                     aria-label={lang === 'bn' ? 'ছবি সরান' : 'Remove image'}
                                   >
@@ -903,7 +905,7 @@ export function ContactView() {
               <Reveal key={o.email} delay={i * 0.08}>
                 <div className="group">
                   <div className="img-zoom-wrap aspect-[4/3] overflow-hidden border border-border">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={o.img}
                       alt={`${lang === 'bn' ? o.city[1] : o.city[0]} studio — ARCHORA`}
@@ -912,7 +914,7 @@ export function ContactView() {
                     />
                   </div>
                   <h2 className="font-display text-2xl font-light mt-6">{lang === 'bn' ? o.city[1] : o.city[0]}</h2>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-gold-deep dark:text-gold-soft mt-1.5">{lang === 'bn' ? o.area[1] : o.area[0]}</p>
+                  <p className="text-[10px] uppercase tracking-[0.25em] text-gold-deep dark:text-gold-soft mt-1.5">{lang === 'bn' ? o.area[1] : o.area[0]}</p>
                   <div className="mt-4 space-y-1 text-sm text-muted-foreground">
                     {o.lines.map((line) => (
                       <p key={line}>{line}</p>
@@ -959,7 +961,7 @@ export function ContactView() {
             <div className="mt-8">
               {DIRECT_EMAILS.map(([key, addr]) => (
                 <div key={addr} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border py-4">
-                  <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{t(key)}</span>
+                  <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{t(key)}</span>
                   <a href={`mailto:${addr}`} className="link-sweep text-gold-deep dark:text-gold-soft text-sm font-medium py-1 cursor-pointer">
                     {addr}
                   </a>
@@ -1195,7 +1197,7 @@ export function QuotationTokenView() {
     <section className="pt-28 pb-24">
       {/* Security bar */}
       <div className="border-y border-border bg-sand/50 dark:bg-secondary/40 py-3">
-        <p className="flex items-center justify-center gap-2 px-5 text-[10px] md:text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+        <p className="flex items-center justify-center gap-2 px-5 text-[10px] md:text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
           <ShieldCheck size={14} className="text-gold-deep dark:text-gold-soft" />
           {t('quote.secured')}
         </p>
@@ -1258,7 +1260,7 @@ export function QuotationTokenView() {
               <div className="mt-12">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t('quote.items')}</p>
                 <div className="mt-5">
-                  <div className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_100px_120px_130px] gap-4 pb-3 border-b border-foreground/20 dark:border-white/20 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  <div className="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_100px_120px_130px] gap-4 pb-3 border-b border-foreground/20 dark:border-white/20 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                     <span>{t('quote.item')}</span>
                     <span className="hidden md:block text-right">{t('quote.qty')}</span>
                     <span className="hidden md:block text-right">{t('quote.unitPrice')}</span>

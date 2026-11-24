@@ -141,7 +141,7 @@ export function HomeView() {
         className="relative min-h-[100svh] flex flex-col justify-end overflow-hidden bg-charcoal text-ivory"
       >
         <div className="absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img
             src={settings.data?.heroImage || IMG.heroVilla}
             alt="Luxury villa exterior — ARCHORA signature residence"
@@ -159,7 +159,7 @@ export function HomeView() {
               <p className="font-display text-3xl font-light text-ivory">
                 <Counter value={s.value} suffix={s.suffix} />
               </p>
-              <p className="mt-1 text-[10px] uppercase tracking-[0.28em] text-ivory/60">{s.label}</p>
+              <p className="mt-1 text-[10px] uppercase tracking-[0.3em] text-ivory/60">{s.label}</p>
             </div>
           ))}
         </div>
@@ -196,7 +196,7 @@ export function HomeView() {
               <button
                 onClick={() => navigate({ name: 'consultation' })}
                 aria-label={t('home.hero.cta2')}
-                className="inline-flex items-center justify-center border border-ivory/40 px-8 py-4 text-[13px] font-semibold uppercase tracking-[0.22em] text-ivory transition-all duration-500 hover:border-gold-soft hover:text-gold-soft cursor-pointer"
+                className="inline-flex items-center justify-center border border-ivory/40 px-8 py-4 text-[13px] font-semibold uppercase tracking-[0.25em] text-ivory transition-all duration-500 hover:border-gold-soft hover:text-gold-soft cursor-pointer"
               >
                 {t('home.hero.cta2')}
               </button>
@@ -231,7 +231,7 @@ export function HomeView() {
             <div className="md:col-span-5 relative mt-6 md:mt-0">
               <motion.div style={{ y: yLarge }} className="w-[86%] ml-auto">
                 <div className="img-zoom-wrap aspect-[4/5]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={IMG.archDetail}
                     alt="Architectural facade detail study"
@@ -245,7 +245,7 @@ export function HomeView() {
                 className="absolute -bottom-10 left-0 w-[52%] border-[10px] border-background shadow-2xl"
               >
                 <div className="img-zoom-wrap aspect-square">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={IMG.model}
                     alt="Studio timber study model"
@@ -305,7 +305,7 @@ export function HomeView() {
                       </span>
                       <div className={cn('md:col-span-6', i % 2 === 1 && 'md:order-3')}>
                         <div className="img-zoom-wrap aspect-[16/10]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          { }
                           <img
                             src={p.coverImage}
                             alt={pick(p.title, p.titleBn)}
@@ -340,7 +340,7 @@ export function HomeView() {
         <div className="max-w-[1440px] mx-auto px-5 md:px-10 grid md:grid-cols-12 gap-10 md:gap-16 items-center">
           <Reveal className="md:col-span-7">
             <div className="img-zoom-wrap aspect-[4/3]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img
                 src={IMG.poolVilla}
                 alt={t('home.residential.title')}
@@ -395,7 +395,7 @@ export function HomeView() {
           </div>
           <div className="md:col-span-7 order-1 md:order-2 relative pb-10 md:pb-0">
             <div className="img-zoom-wrap aspect-[3/4] md:aspect-[4/5] w-full md:w-[78%] ml-auto">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img
                 src={IMG.livingGold}
                 alt={t('home.interior.title')}
@@ -405,7 +405,7 @@ export function HomeView() {
             </div>
             <div className="absolute bottom-0 left-0 w-[52%] md:w-[44%] border-[10px] border-background shadow-2xl">
               <div className="img-zoom-wrap aspect-[4/3]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={IMG.dining}
                   alt="Dining room under sculptural light"
@@ -444,7 +444,7 @@ export function HomeView() {
               {commercialCards.map((c) => (
                 <figure key={c.tag} className="relative shrink-0 w-[82vw] md:w-[46rem] img-zoom-wrap">
                   <div className="aspect-[16/10]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img src={c.img} alt={c.caption} loading="lazy" className="w-full h-full object-cover" />
                   </div>
                   <figcaption className="absolute bottom-0 left-0 right-0 p-6 md:p-8 bg-gradient-to-t from-charcoal/90 via-charcoal/40 to-transparent">
@@ -487,7 +487,7 @@ export function HomeView() {
               <span aria-hidden="true" className="absolute -bottom-3 -left-3 w-10 h-10 border-b-2 border-l-2 border-gold" />
               <span aria-hidden="true" className="absolute -bottom-3 -right-3 w-10 h-10 border-b-2 border-r-2 border-gold" />
               <div className="img-zoom-wrap aspect-[16/10]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                { }
                 <img
                   src={IMG.render3d}
                   alt={t('home.viz.title')}
@@ -585,7 +585,7 @@ export function HomeView() {
               {teamShown.map((m) => (
                 <figure key={m.id} className="shrink-0 w-[70%] sm:w-[46%] lg:w-[calc(25%-18px)] group">
                   <div className="img-zoom-wrap aspect-[3/4] grayscale group-hover:grayscale-0 transition-all duration-700">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={m.photo}
                       alt={pick(m.name, m.nameBn)}
@@ -645,7 +645,7 @@ export function HomeView() {
                     <div className="mt-8 flex flex-wrap items-center gap-4">
                       {activeQuote.photo && (
                         <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          { }
                           <img
                             src={activeQuote.photo}
                             alt={activeQuote.clientName}
@@ -742,7 +742,7 @@ export function HomeView() {
                   className="group cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-gold"
                 >
                   <div className="img-zoom-wrap aspect-[16/11]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={post.cover || IMG.archDetail}
                       alt={pick(post.title, post.titleBn)}

@@ -145,7 +145,7 @@ export function GoldButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-3 bg-charcoal dark:bg-gold text-ivory dark:text-charcoal px-8 py-4 text-[13px] font-semibold uppercase tracking-[0.22em] transition-all duration-500 hover:bg-gold dark:hover:bg-gold-soft hover:text-charcoal disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-3 bg-charcoal dark:bg-gold text-ivory dark:text-charcoal px-8 py-4 text-[13px] font-semibold uppercase tracking-[0.25em] transition-all duration-500 hover:bg-gold dark:hover:bg-gold-soft hover:text-charcoal disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed',
         className
       )}
     >
@@ -322,7 +322,7 @@ export function Lightbox({
                   )}
                   aria-label={`Go to image ${i + 1}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img src={img.url} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -390,11 +390,11 @@ export function BeforeAfterSlider({
       aria-label="Before and after comparison"
     >
       {/* After image (base layer) */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      { }
       <img src={after} alt={afterLabel} className="absolute inset-0 w-full h-full object-cover" draggable={false} />
       {/* Before image clipped via clip-path (no ref access during render) */}
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img src={before} alt={beforeLabel} className="absolute inset-0 w-full h-full object-cover" draggable={false} />
       </div>
 

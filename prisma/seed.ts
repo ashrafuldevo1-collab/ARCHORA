@@ -98,7 +98,7 @@ async function main() {
   // ── Projects ──
   interface SeedProject {
     slug: string; title: string; titleBn: string; cat: string; location: string;
-    clientName: string; status: string; completionDate: string; size: string;
+    clientName: string; clientPrivate?: boolean; status: string; completionDate: string; size: string;
     cover: string; featured?: boolean;
     description: string; descriptionBn: string; concept: string;
     specs: [string, string][];
@@ -435,28 +435,28 @@ async function main() {
 
   // ── Team ──
   const team = [
-    { name: 'Ayesha Rahman', nameBn: 'আয়েশা রহমান', role: 'Founding Principal Architect', roleBn: 'প্রতিষ্ঠাতা প্রিন্সিপাল স্থপতি', photo: IMG.p2, featured: true,
+    { name: 'Ayesha Rahman', nameBn: 'আয়েশা রহমান', role: 'Founding Principal Architect', roleBn: 'প্রতিষ্ঠাতা প্রিন্সিপাল স্থপতি', photo: IMG.teamAyesha, featured: true,
       bio: 'Ayesha founded ARCHORA after a decade at leading practices in London and Singapore. Her work pursues climatic architecture with editorial calm — buildings that feel inevitable. She lectures internationally and leads the studio’s design reviews.',
       bioBn: 'লন্ডন ও সিঙ্গাপুরের শীর্ষ প্রতিষ্ঠানে এক দশকের অভিজ্ঞতার পর আয়েশা আর্কোরা প্রতিষ্ঠা করেন। তাঁর কাজ জলবায়ু-সচেতন স্থাপত্য ও শান্ত সৌন্দর্যের অনুসন্ধান।' },
-    { name: 'Daniel Okafor', nameBn: 'ড্যানিয়েল ওকাফোর', role: 'Design Director, Architecture', roleBn: 'ডিজাইন ডিরেক্টর, স্থাপত্য', photo: IMG.p3, featured: true,
+    { name: 'Daniel Okafor', nameBn: 'ড্যানিয়েল ওকাফোর', role: 'Design Director, Architecture', roleBn: 'ডিজাইন ডিরেক্টর, স্থাপত্য', photo: IMG.teamDaniel, featured: true,
       bio: 'Daniel leads the architecture team across Dubai and Dhaka. Twenty years of built work spans hospitality towers, civic pavilions and private houses on three continents.',
       bioBn: 'ড্যানিয়েল দুবাই ও ঢাকার স্থাপত্য দলের নেতৃত্ব দেন। তিন মহাদেশে তাঁর নির্মিত কাজ ছড়িয়ে আছে।' },
-    { name: 'Sofia Marchetti', nameBn: 'সোফিয়া মার্চেট্টি', role: 'Head of Interior Design', roleBn: 'ইন্টেরিয়র ডিজাইন প্রধান', photo: IMG.p4, featured: true,
+    { name: 'Sofia Marchetti', nameBn: 'সোফিয়া মার্চেট্টি', role: 'Head of Interior Design', roleBn: 'ইন্টেরিয়র ডিজাইন প্রধান', photo: IMG.teamSofia, featured: true,
       bio: 'Milan-trained, Sofia composes interiors like still lifes — reduced palettes, bespoke furniture, and light treated as material.',
       bioBn: 'মিলান-প্রশিক্ষিত সোফিয়া ইন্টেরিয়র সাজান স্থিরচিত্রের মতো — সংক্ষিপ্ত রং, বেশামর্জি ফার্নিচার ও উপকরণ হিসেবে আলো।' },
-    { name: 'Arif Chowdhury', nameBn: 'আরিফ চৌধুরী', role: 'Technical Director', roleBn: 'টেকনিক্যাল ডিরেক্টর', photo: IMG.p1, featured: true,
+    { name: 'Arif Chowdhury', nameBn: 'আরিফ চৌধুরী', role: 'Technical Director', roleBn: 'টেকনিক্যাল ডিরেক্টর', photo: IMG.teamArif, featured: true,
       bio: 'Arif translates concept into constructible detail, leading documentation, specification and site quality for every commission.',
       bioBn: 'আরিফ ধারণাকে নির্মাণযোগ্য বিস্তারিতে রূপ দেন — ডকুমেন্টেশন, স্পেসিফিকেশন ও সাইট কোয়ালিটির নেতৃত্বে।' },
-    { name: 'Priya Nair', nameBn: 'প্রিয়া নায়ার', role: 'Head of 3D Visualization', roleBn: 'থ্রিডি ভিজ্যুয়ালাইজেশন প্রধান', photo: IMG.p6,
+    { name: 'Priya Nair', nameBn: 'প্রিয়া নায়ার', role: 'Head of 3D Visualization', roleBn: 'থ্রিডি ভিজ্যুয়ালাইজেশন প্রধান', photo: IMG.teamPriya,
       bio: 'Priya’s renders are indistinguishable from photography. She leads the visualization studio’s films, VR and real-time engines.',
       bioBn: 'প্রিয়ার রেন্ডার আলোকচিত্রের মতো বাস্তব। তিনি ভিজ্যুয়ালাইজেশন স্টুডিওর চলচ্চিত্র, ভিআর ও রিয়েল-টাইম ইঞ্জিনের নেতৃত্বে।' },
-    { name: 'Marcus Hale', nameBn: 'মার্কাস হেল', role: 'Landscape Director', roleBn: 'ল্যান্ডস্কেপ ডিরেক্টর', photo: IMG.p5,
+    { name: 'Marcus Hale', nameBn: 'মার্কাস হেল', role: 'Landscape Director', roleBn: 'ল্যান্ডস্কেপ ডিরেক্টর', photo: IMG.teamMarcus,
       bio: 'Marcus designs gardens that mature for decades — native meadows, water ecologies and shaded outdoor rooms.',
       bioBn: 'মার্কাস এমন বাগান ডিজাইন করেন যা দশকের পর দশক পরিণত হয় — দেশি ঘাস, পানি বাস্তুতন্ত্র ও ছায়া-ঘেরা বাইরের কক্ষ।' },
-    { name: 'Nadia Islam', nameBn: 'নাদিয়া ইসলাম', role: 'Senior Architect, Residential', roleBn: 'সিনিয়র স্থপতি, আবাসিক', photo: IMG.p7,
+    { name: 'Nadia Islam', nameBn: 'নাদিয়া ইসলাম', role: 'Senior Architect, Residential', roleBn: 'সিনিয়র স্থপতি, আবাসিক', photo: IMG.teamNadia,
       bio: 'Nadia leads the residential studio’s villa commissions, with a specialty in courtyard houses for hot-humid climates.',
       bioBn: 'নাদিয়া আবাসিক স্টুডিওর ভিলা কমিশন পরিচালনা করেন; উষ্ণ-আর্দ্র জলবায়ুর কোর্টইয়ার্ড বাড়িতে বিশেষ দক্ষতা।' },
-    { name: 'Kenji Watanabe', nameBn: 'কেনজি ওয়াতানাবে', role: 'Creative Technologist', roleBn: 'ক্রিয়েটিভ টেকনোলজিস্ট', photo: IMG.p8,
+    { name: 'Kenji Watanabe', nameBn: 'কেনজি ওয়াতানাবে', role: 'Creative Technologist', roleBn: 'ক্রিয়েটিভ টেকনোলজিস্ট', photo: IMG.teamKenji,
       bio: 'Kenji bridges design and computation — parametric studies, environmental simulation and the studio’s digital craft pipeline.',
       bioBn: 'কেনজি ডিজাইন ও কম্পিউটেশনের সেতু — প্যারামেট্রিক গবেষণা, পরিবেশ সিমুলেশন ও স্টুডিওর ডিজিটাল পাইপলাইন।' },
   ]

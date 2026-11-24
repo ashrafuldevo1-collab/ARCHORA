@@ -1,6 +1,14 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto'
 
-const SESSION_SECRET = process.env.SESSION_SECRET || 'archora-dev-secret-change-in-production-7one'
+// In production the session secret MUST come from the environment.
+// Generating a weak default silently would be a real security risk.
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
+  (process.env.NODE_ENV === 'production'
+    ? (() => {
+        throw new Error('SESSION_SECRET env var is required in production. Generate one with: openssl rand -hex 32')
+      })()
+    : 'archora-dev-secret-change-in-production-7one')
 const SESSION_COOKIE = 'archora_session'
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
 

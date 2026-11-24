@@ -49,7 +49,7 @@ function PageHero({
 }) {
   return (
     <section className="relative h-[52vh] min-h-[380px] flex items-end overflow-hidden bg-charcoal">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      { }
       <img
         src={image}
         alt={title}
@@ -87,7 +87,7 @@ function Chip({
     <button
       onClick={onClick}
       className={cn(
-        'px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer',
+        'px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition-colors duration-300 cursor-pointer',
         active
           ? 'bg-charcoal text-ivory dark:bg-gold dark:text-charcoal'
           : 'border border-border text-muted-foreground hover:border-gold'
@@ -217,7 +217,7 @@ export function PortfolioView() {
                         i % 5 === 4 && 'md:aspect-[16/10]'
                       )}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img
                         src={p.coverImage}
                         alt={pick(p.title, p.titleBn)}
@@ -308,7 +308,7 @@ export function ProjectDetailView() {
 
       {/* Hero */}
       <section className="relative h-[72vh] min-h-[420px] flex items-end overflow-hidden bg-charcoal">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img
           src={data.coverImage}
           alt={pick(data.title, data.titleBn)}
@@ -389,7 +389,7 @@ export function ProjectDetailView() {
                   key={i}
                   className="flex items-baseline justify-between gap-6 py-3 border-b border-border/60"
                 >
-                  <dt className="shrink-0 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+                  <dt className="shrink-0 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                     {s.label}
                   </dt>
                   <dd className="text-sm text-right">{s.value}</dd>
@@ -443,7 +443,7 @@ export function ProjectDetailView() {
                   aria-label={pick(g.caption, g.captionBn) || `${t('project.gallery')} ${i + 1}`}
                 >
                   <div className={cn('relative aspect-[4/3]', i % 4 === 3 && 'md:aspect-[16/10]')}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={g.url}
                       alt={pick(g.caption, g.captionBn) || `${t('project.gallery')} ${i + 1}`}
@@ -485,7 +485,7 @@ export function ProjectDetailView() {
                     aria-label={pick(r.caption, r.captionBn) || `${t('project.renders')} ${j + 1}`}
                   >
                     <div className="relative aspect-[16/10]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img
                         src={r.url}
                         alt={pick(r.caption, r.captionBn) || `${t('project.renders')} ${j + 1}`}
@@ -543,7 +543,7 @@ export function ProjectDetailView() {
                     className="block w-full text-left group cursor-pointer"
                   >
                     <div className="relative img-zoom-wrap aspect-[4/3]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img
                         src={r.coverImage}
                         alt={pick(r.title, r.titleBn)}
@@ -554,7 +554,7 @@ export function ProjectDetailView() {
                     <h3 className="mt-4 font-display text-xl font-light leading-snug transition-colors duration-300 group-hover:text-gold-deep">
                       {pick(r.title, r.titleBn)}
                     </h3>
-                    <p className="mt-1.5 text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                    <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
                       {r.location}
                     </p>
                   </button>
@@ -571,7 +571,7 @@ export function ProjectDetailView() {
           onClick={() => navigate({ name: 'project', slug: next.slug })}
           className="relative block w-full h-[48vh] min-h-[360px] overflow-hidden group cursor-pointer text-left"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img
             src={next.coverImage}
             alt={next.title}
@@ -711,7 +711,7 @@ export function TestimonialsView() {
                   <div className="mt-8 pt-6 border-t border-border/70 flex items-center gap-4">
                     {tm.photo && (
                       <div className="w-12 h-12 shrink-0 overflow-hidden rounded-full">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         <img
                           src={tm.photo}
                           alt={tm.clientName}
@@ -799,7 +799,7 @@ export function JournalView() {
                   className="block w-full text-left group cursor-pointer"
                 >
                   <div className="relative img-zoom-wrap aspect-[21/9]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={hero.cover ?? IMG.minimal}
                       alt={pick(hero.title, hero.titleBn)}
@@ -845,7 +845,7 @@ export function JournalView() {
                       className="block w-full text-left group cursor-pointer"
                     >
                       <div className="relative img-zoom-wrap aspect-[16/11]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         <img
                           src={p.cover ?? IMG.minimal}
                           alt={pick(p.title, p.titleBn)}
@@ -924,7 +924,7 @@ export function ArticleView() {
     <>
       {/* Hero */}
       <section className="relative h-[60vh] min-h-[380px] flex items-end overflow-hidden bg-charcoal">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img
           src={post.cover ?? IMG.reading}
           alt={pick(post.title, post.titleBn)}
@@ -947,7 +947,7 @@ export function ArticleView() {
         <ArrowLink onClick={() => navigate({ name: 'journal' })}>{t('journal.back')}</ArrowLink>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
             {[
               post.author,
               formatDate(post.publishedAt, lang),
@@ -998,7 +998,7 @@ export function ArticleView() {
                     className="block w-full text-left group cursor-pointer"
                   >
                     <div className="relative img-zoom-wrap aspect-[16/11]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img
                         src={r.cover ?? IMG.minimal}
                         alt={pick(r.title, r.titleBn)}
@@ -1099,7 +1099,7 @@ export function CareersView() {
         <div className="md:col-span-6">
           <Reveal delay={0.12}>
             <div className="relative img-zoom-wrap aspect-[4/3]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img
                 src={IMG.officeWarm}
                 alt={L('Inside the ARCHORA studio', 'আর্কোরা স্টুডিওর ভেতরে')}

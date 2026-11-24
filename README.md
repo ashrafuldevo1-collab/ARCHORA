@@ -14,11 +14,12 @@ ARCHORA is a full-stack, production-grade website and business management platfo
 4. [Demo Accounts & Secure Links](#demo-accounts--secure-links)
 5. [Platform Map](#platform-map)
 6. [Database](#database)
-7. [Security Model](#security-model)
-8. [Deployment Guide (Vercel + Postgres)](#deployment-guide-vercel--postgres)
-9. [Database Backup & Recovery](#database-backup--recovery)
-10. [Project Structure](#project-structure)
-11. [বাংলা নির্দেশিকা](#বাংলা-নির্দেশিকা)
+7. [Environment Variables](#environment-variables)
+8. [Security Model](#security-model)
+9. [Deployment Guide (Vercel + Neon PostgreSQL)](#deployment-guide-vercel--neon-postgresql)
+10. [Database Backup & Recovery](#database-backup--recovery)
+11. [Project Structure](#project-structure)
+12. [বাংলা নির্দেশিকা](#বাংলা-নির্দেশিকা)
 
 ---
 
@@ -57,7 +58,7 @@ Dashboard (12 KPIs, consultation trend chart, quotation pipeline breakdown, acti
 | UI | Tailwind CSS 4, shadcn/ui, Lucide icons, custom editorial design system |
 | Motion | Framer Motion |
 | State | Zustand (prefs/routing), TanStack Query (server state) |
-| Database | Prisma ORM — SQLite (dev) / PostgreSQL (production-ready) |
+| Database | Prisma ORM — SQLite (local dev) / Neon PostgreSQL (production, one-line provider switch) |
 | Auth | Custom sessions: scrypt password hashing, HMAC-SHA256 signed HttpOnly cookies |
 | Security | Same-origin CSRF guard, in-memory rate limiting, signed temporary file URLs, server-side validation with sanitization |
 | Images | Curated Unsplash photography (Unsplash License) + admin uploads to private storage |
@@ -86,7 +87,7 @@ bun run dev          # http://localhost:3000
 bun run lint
 ```
 
-> The SQLite file lives in `db/custom.db`; admin uploads are stored in `db/uploads/` (private — served only through authenticated/signed API routes).
+> SQLite works out of the box — the `cp .env.example .env` defaults already point `DATABASE_URL` at the local file, so no database server is needed. The SQLite file lives in `db/custom.db`; admin uploads are stored in `db/uploads/` (private — served only through authenticated/signed API routes).
 
 ---
 
@@ -136,6 +137,19 @@ The schema ships as SQLite for zero-config local development. For production, ch
 
 ---
 
+## Environment Variables
+
+| Variable | Required | Value |
+|---|---|---|
+| `DATABASE_URL` (local dev) | Yes | `file:./db/custom.db` — SQLite file, works out of the box |
+| `DATABASE_URL` (production) | Yes | `postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=require` — the Neon **pooled** string |
+| `SESSION_SECRET` | Yes | 64-character random hex — generate with `openssl rand -hex 32`; signs session cookies and secure download links |
+| `CLOUDINARY_CLOUD_NAME` · `CLOUDINARY_API_KEY` · `CLOUDINARY_API_SECRET` | No | Optional keys reserved for the future S3/Cloudinary media adapter (production uploads) |
+
+`.env.example` is the template — copy it to `.env` and fill in your real values. `.env` is git-ignored, and real secrets must never be committed to the repository.
+
+---
+
 ## Security Model
 
 - **Passwords** — scrypt (memory-hard KDF) with per-user salt, constant-time comparison.
@@ -153,19 +167,21 @@ The schema ships as SQLite for zero-config local development. For production, ch
 
 ---
 
-## Deployment Guide (Vercel + Postgres)
+## Deployment Guide (Vercel + Neon PostgreSQL)
 
-1. **Provision Postgres** — Vercel Postgres / Neon / Supabase. Copy the pooled connection string.
-2. **Schema switch** — in `prisma/schema.prisma` set `provider = "postgresql"`; keep `DATABASE_URL` as the env var.
+1. **Create the Neon project** — sign up at [neon.tech](https://neon.tech) (the free tier is enough to start) and create a project in the region closest to your users. Neon shows **two connection strings** for the same database:
+   - **Pooled** (host contains `-pooler`) — routes through PgBouncer and absorbs the many short-lived connections serverless/Vercel functions open. **Use this one as `DATABASE_URL`**, keeping `?sslmode=require`.
+   - **Direct** (non-pooled) — one real connection per client; recommended for running `prisma migrate` against the production database. This project ships with `db push` instead of migrations, so wiring it up as `DIRECT_URL` is optional.
+2. **Schema switch** — in `prisma/schema.prisma` change one word: `provider = "sqlite"` → `provider = "postgresql"`. The schema is portable — no other schema change is needed. Then run `bun run db:push` and, optionally, `bun prisma/seed.ts`.
 3. **Environment variables** (Vercel → Project → Settings → Environment Variables):
-   - `DATABASE_URL` — the Postgres connection string
-   - `SESSION_SECRET` — `openssl rand -hex 32`
-4. **Migrate** — locally against the production DB: `bunx prisma migrate deploy` (or `bun run db:push` for first boot), then seed if desired.
-5. **Uploads on serverless** — Vercel's filesystem is ephemeral. For production uploads either:
-   - plug an S3-compatible/Cloudinary adapter into `src/app/api/upload/route.ts`, or
-   - keep uploads in the database (BYTEA) or a mounted volume on a long-running host.
-6. **Deploy** — `vercel --prod` (or connect the Git repo). Next.js 16 auto-detects; no custom build config needed.
-7. **Post-deploy checklist** — sign in at `/#/admin`, change the seeded admin passwords, replace seeded admin passwords, verify consultation submission, and confirm the secure quotation link renders.
+   - `DATABASE_URL` — the Neon **pooled** connection string.
+   - `SESSION_SECRET` — generate with `openssl rand -hex 32`.
+
+   `.env.example` documents every variable; real secrets live in Vercel only and must never be committed.
+4. **Migrate & seed** — run locally against the production database (the direct string, if configured): `bun run db:push` creates the schema, `bun prisma/seed.ts` seeds demo content (skip the seed on a live database).
+5. **Uploads on serverless** — Vercel's filesystem is ephemeral; uploaded files do not survive deploys. Plug an S3/Cloudinary adapter into `src/app/api/upload/route.ts` (see the optional keys in `.env.example`) or use a long-running host with persistent storage.
+6. **Deploy** — `vercel --prod` (or connect the Git repo in the Vercel dashboard). Next.js 16 auto-detects; no custom build config needed.
+7. **Post-deploy checklist** — sign in at `/#/admin`, change the seeded admin passwords, submit a test consultation through the public form, and open a quotation's secure `/#/quotation/{token}` link to confirm it renders.
 
 ---
 
@@ -197,6 +213,15 @@ pg_restore --clean --if-exists -d "$DATABASE_URL" backups/archora-2024-06-01.dum
 - Test restores quarterly; a backup is only real once a restore has succeeded.
 - `db/uploads/` must be backed up alongside the database (documents/images are referenced by URL).
 
+### Neon backups
+
+Neon keeps **Point-in-Time Restore (PITR)** history on paid plans — any point within that window can be restored directly from the Neon console. For an explicit logical backup, export and restore from your own machine:
+
+```bash
+pg_dump "$DATABASE_URL" > backup.sql    # export a logical backup
+psql "$DATABASE_URL" < backup.sql       # restore it
+```
+
 ---
 
 ## Project Structure
@@ -210,7 +235,21 @@ src/lib/          store, i18n (en/bn), auth, rate-limit, api-helpers, hooks, ima
 src/components/
   app/            providers, header, footer, primitives (Reveal, Lightbox, BeforeAfter…)
   views/          home, studio cluster, portfolio cluster, comms cluster
-  admin/          admin-dashboard (all backoffice modules)
+  admin/
+    admin-dashboard.tsx   # AdminView shell: sidebar nav, auth gate, section switch
+    admin-ui.tsx          # shared admin types, constants, helpers, form primitives
+    sections/             # one file per backoffice module
+      dashboard.tsx       # KPIs, trend chart, quotation pipeline, activity log
+      projects.tsx        # projects CRUD with galleries/specs/renders
+      consultations.tsx   # approve/schedule/assign pipeline
+      quotations.tsx      # quotation builder + secure send
+      clients.tsx         # client accounts, notes, client-project assignments
+      services.tsx        # service CMS
+      team.tsx            # team members
+      testimonials.tsx    # client quotes
+      journal.tsx         # blog CMS
+      media.tsx           # media library
+      settings.tsx        # site settings (hero, contact, SEO)
   client/         client-portal
   ui/             shadcn/ui library
 ```
@@ -255,7 +294,14 @@ pg_dump "$DATABASE_URL" -Fc -f backup.dump                  # প্রোডা
 ```
 
 ### ডিপ্লয়মেন্ট
-১. `prisma/schema.prisma`-তে provider `postgresql` করুন। ২. Vercel-এ `DATABASE_URL` ও `SESSION_SECRET` সেট করুন। ৩. `bunx prisma migrate deploy` চালান। ৪. `vercel --prod` দিয়ে ডিপ্লয় করুন। ৫. সিড করা অ্যাডমিন পাসওয়ার্ড অবশ্যই বদলান।
+১. `prisma/schema.prisma`-তে provider `postgresql` করুন। ২. Vercel-এ `DATABASE_URL` ও `SESSION_SECRET` সেট করুন। ৩. `bun run db:push` চালিয়ে টেবিল তৈরি করুন। ৪. `vercel --prod` দিয়ে ডিপ্লয় করুন। ৫. সিড করা অ্যাডমিন পাসওয়ার্ড অবশ্যই বদলান।
+
+### Neon PostgreSQL সংযোগ (প্রোডাকশন)
+- লোকাল ডেভেলপমেন্টে SQLite ব্যবহৃত হয়; প্রোডাকশনে Neon PostgreSQL ব্যবহার করতে [neon.tech](https://neon.tech)-এ ফ্রি অ্যাকাউন্ট খুলে একটি project তৈরি করুন।
+- Neon-এর **pooled** connection string কপি করে `.env` ফাইলে `DATABASE_URL="postgresql://...?sslmode=require"` হিসেবে বসান।
+- `prisma/schema.prisma` ফাইলে `provider = "sqlite"` বদলে `provider = "postgresql"` লিখুন।
+- `bun run db:push` চালিয়ে টেবিল তৈরি করুন; চাইলে `bun prisma/seed.ts` দিয়ে ডেমো ডেটা দিন।
+- `.env` ফাইল কখনো GitHub-এ দেবেন না; `.env.example` শুধু টেমপ্লেট।
 
 ---
 

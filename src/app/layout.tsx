@@ -1,7 +1,34 @@
 import type { Metadata } from "next";
+import { Fraunces, Manrope, Noto_Serif_Bengali, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/app/providers";
+
+// Self-hosted fonts via next/font — zero layout shift, no third-party request.
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const notoSerifBengali = Noto_Serif_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-display-bn",
+  display: "swap",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-body-bn",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "ARCHORA — Spaces Designed to Inspire.",
@@ -27,20 +54,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Manrope:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@300;400;500;600&family=Hind+Siliguri:wght@300;400;500;600&display=swap"
-          rel="stylesheet"
-        />
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `:root{--font-display:'Fraunces';--font-body:'Manrope';--font-display-bn:'Noto Serif Bengali';--font-body-bn:'Hind Siliguri';}`,
-          }}
-        />
-      </head>
-      <body className="antialiased bg-background text-foreground min-h-screen">
+      <body
+        className={`${fraunces.variable} ${manrope.variable} ${notoSerifBengali.variable} ${hindSiliguri.variable} antialiased bg-background text-foreground min-h-screen`}
+      >
         <Providers>{children}</Providers>
         <Toaster />
       </body>

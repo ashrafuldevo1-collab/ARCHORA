@@ -142,7 +142,7 @@ function LoginScreen() {
     <div className="grid min-h-screen flex-1 md:grid-cols-2">
       {/* Editorial image panel */}
       <div className="relative hidden overflow-hidden md:block">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img
           src={IMG.penthouse}
           alt="ARCHORA penthouse interior with panoramic city views"
@@ -476,7 +476,7 @@ function OverviewTab(props: {
               return (
                 <div key={cp.id} className="flex gap-4 border border-border bg-card p-4">
                   <div className="img-zoom-wrap h-20 w-20 shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img
                       src={cp.project.coverImage}
                       alt={pick(cp.project.title, cp.project.titleBn)}
@@ -569,7 +569,7 @@ function ProjectDossier({ cp, onOpenImage }: { cp: ClientProject; onOpenImage: (
     <article className="border border-border bg-card">
       {/* Banner */}
       <div className="img-zoom-wrap relative aspect-[21/9]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img
           src={cp.project.coverImage}
           alt={pick(cp.project.title, cp.project.titleBn)}
@@ -706,7 +706,7 @@ function ProjectDossier({ cp, onOpenImage }: { cp: ClientProject; onOpenImage: (
                   aria-label={pick(img.caption, img.captionBn) || pick(cp.project.title, cp.project.titleBn)}
                   className="img-zoom-wrap aspect-[4/3] cursor-pointer"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img
                     src={img.url}
                     alt={pick(img.caption, img.captionBn) || pick(cp.project.title, cp.project.titleBn)}

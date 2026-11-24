@@ -28,7 +28,7 @@ function PageHero({ image, eyebrow, title, desc }: { image: string; eyebrow: str
   return (
     <section className="relative h-[52vh] min-h-[380px] overflow-hidden">
       <div className="absolute inset-0">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
+        { }
         <img src={image} alt={title} loading="lazy" className="kenburns w-full h-full object-cover" />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/55 to-charcoal/25" />
@@ -421,7 +421,7 @@ export function AboutView() {
           { img: IMG.model, alt: 'Architectural study model in the workshop' },
         ].map((item) => (
           <div key={item.alt} className="relative h-[60vh] overflow-hidden img-zoom-wrap group">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img
               src={item.img}
               alt={item.alt}
@@ -486,7 +486,7 @@ export function StudioView() {
             <div className="md:col-span-6">
               <Reveal delay={0.12}>
                 <div className="img-zoom-wrap aspect-[4/3]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img src={IMG.drafting} alt="Architectural drafting tables at the ARCHORA studio" loading="lazy" className="w-full h-full object-cover" />
                 </div>
               </Reveal>
@@ -506,7 +506,7 @@ export function StudioView() {
               <Reveal key={o.cityEn} delay={i * 0.1}>
                 <div>
                   <div className="img-zoom-wrap aspect-[4/3]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img src={o.img} alt={`ARCHORA studio in ${o.cityEn}`} loading="lazy" className="w-full h-full object-cover" />
                   </div>
                   <h3 className="font-display text-2xl font-light text-foreground mt-6">{lang === 'bn' ? o.cityBn : o.cityEn}</h3>
@@ -548,7 +548,7 @@ export function StudioView() {
               <Reveal key={c.titleEn} delay={(i % 3) * 0.08}>
                 <div>
                   <div className="img-zoom-wrap aspect-[16/10]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img src={c.img} alt={c.titleEn} loading="lazy" className="w-full h-full object-cover" />
                   </div>
                   <h3 className="font-display text-xl font-light text-foreground mt-5">{lang === 'bn' ? c.titleBn : c.titleEn}</h3>
@@ -630,7 +630,7 @@ export function TeamView() {
                 >
                   <div className="group">
                     <div className="img-zoom-wrap aspect-[3/4]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img src={m.photo} alt={pick(lang, m.name, m.nameBn)} loading="lazy" className="w-full h-full object-cover" />
                     </div>
                     <p className="eyebrow text-gold-deep dark:text-gold-soft mt-6">{pick(lang, m.role, m.roleBn)}</p>
@@ -731,7 +731,7 @@ export function ServicesView() {
                           aria-label={title}
                           className="block w-full img-zoom-wrap aspect-[16/10] cursor-pointer"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          { }
                           <img src={s.image || IMG.archDetail} alt={title} loading="lazy" className="w-full h-full object-cover" />
                         </button>
                       </Reveal>
@@ -923,7 +923,7 @@ export function ServiceDetailView() {
                 <Reveal key={p.slug} delay={i * 0.08}>
                   <button onClick={() => navigate({ name: 'project', slug: p.slug })} className="block w-full text-left cursor-pointer group">
                     <div className="img-zoom-wrap aspect-[4/3]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img src={p.coverImage} alt={pick(lang, p.title, p.titleBn)} loading="lazy" className="w-full h-full object-cover" />
                     </div>
                     {p.category && (
@@ -1063,7 +1063,7 @@ export function MaterialsView() {
                   <div className={cn('md:col-span-6', imageFirst ? 'md:order-1' : 'md:order-2')}>
                     <Reveal>
                       <div className="img-zoom-wrap aspect-[4/3]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         <img src={f.img} alt={lang === 'bn' ? f.titleBn : f.titleEn} loading="lazy" className="w-full h-full object-cover" />
                       </div>
                     </Reveal>
@@ -1084,7 +1084,7 @@ export function MaterialsView() {
                       <div className="grid grid-cols-4 gap-3 md:gap-4 mt-8">
                         {f.swatches.map((sw, j) => (
                           <div key={j} className="img-zoom-wrap aspect-square">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            { }
                             <img
                               src={sw}
                               alt={`${lang === 'bn' ? f.titleBn : f.titleEn} sample ${j + 1}`}
