@@ -216,6 +216,7 @@ export interface AdminStatsDTO {
   quotationBreakdown: { status: string; count: number }[]
   recentActivity: { id: string; action: string; entity?: string | null; detail?: string | null; userEmail?: string | null; createdAt: string }[]
   consultationTrend: { month: string; count: number }[]
+  newsletterSubscribers?: number
 }
 
 export interface SettingsDTO {

@@ -70,14 +70,14 @@ export const IMG = {
   poolEdge: u('photo-1600573472592-401b489a3cdc'),
   gardenWall: u('photo-1558618666-fcd25c85cd64'),
 
-  // Visualization / construction / process
+  // Visualization / construction / process — custom studio assets (face-free, brand palette)
   render3d: u('photo-1585320806297-9794b3e4eeae'),
   site1: u('photo-1503174971373-b1f69850bded'),
   site2: u('photo-1541888946425-d81bb19240f5'),
-  blueprint: u('photo-1503387762-592deb58ef4e'),
+  blueprint: '/images/studio/blueprint-concept.jpg',
   sketch: u('photo-1503389152951-9f343605f61e'),
   model: u('photo-1517646287270-a5a9ca602e5c'),
-  drafting: u('photo-1429497419816-9ca5cfb4571a'),
+  drafting: '/images/studio/drafting-concept.jpg',
   materialBoard: u('photo-1615873968403-89e068629265'),
 
   // Team portraits — elegant, featureless studio silhouettes (local assets, brand palette)

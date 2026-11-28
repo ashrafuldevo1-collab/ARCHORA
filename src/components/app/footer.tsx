@@ -20,6 +20,7 @@ export function Footer() {
   const { navigate, lang } = useApp()
   const { toast } = useToast()
   const [email, setEmail] = useState('')
+  const [subscribing, setSubscribing] = useState(false)
 
   const companyLinks: { label: string; labelBn: string; view: View }[] = [
     { label: t('nav.about'), labelBn: t('nav.about'), view: { name: 'about' } },
@@ -36,13 +37,32 @@ export function Footer() {
     { label: t('footer.faq'), labelBn: t('footer.faq'), view: { name: 'faq' } },
   ]
 
-  const subscribe = () => {
+  const subscribe = async () => {
+    if (subscribing) return
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       toast({ title: 'Please enter a valid email', variant: 'destructive' })
       return
     }
-    setEmail('')
-    toast({ title: t('footer.subscribed'), description: email })
+    setSubscribing(true)
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (!res.ok) {
+        toast({ title: data.error || 'Subscription failed', variant: 'destructive' })
+        return
+      }
+      setEmail('')
+      toast({ title: t('footer.subscribed'), description: data.message })
+    } catch {
+      toast({ title: 'Network error — please try again', variant: 'destructive' })
+    } finally {
+      setSubscribing(false)
+    }
   }
 
   return (
@@ -68,8 +88,8 @@ export function Footer() {
                 className="flex-1 bg-transparent px-4 py-3 text-sm text-ivory placeholder:text-ivory/40 outline-none"
                 aria-label={t('footer.emailPlaceholder')}
               />
-              <button onClick={subscribe} className="px-5 text-gold hover:text-gold-soft cursor-pointer transition-colors" aria-label={t('footer.subscribe')}>
-                <ArrowRight size={18} />
+              <button onClick={subscribe} disabled={subscribing} className="px-5 text-gold hover:text-gold-soft disabled:opacity-50 cursor-pointer transition-colors" aria-label={t('footer.subscribe')}>
+                <ArrowRight size={18} className={subscribing ? 'animate-pulse' : ''} />
               </button>
             </div>
           </div>

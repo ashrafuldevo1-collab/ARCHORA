@@ -9,6 +9,7 @@ import {
   FileText,
   FolderKanban,
   Inbox,
+  Mail,
   Users,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -43,6 +44,7 @@ export function DashboardSection() {
         <StatCard icon={Inbox} label={t('admin.newInquiries')} value={data.newInquiries} />
         <StatCard icon={CalendarClock} label={t('admin.pendingConsultations')} value={data.pendingConsultations} />
         <StatCard icon={Users} label={t('admin.totalClients')} value={data.totalClients} />
+        <StatCard icon={Mail} label={t('admin.subscribers')} value={data.newsletterSubscribers ?? 0} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

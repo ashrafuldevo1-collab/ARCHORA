@@ -56,3 +56,7 @@ server.log
 # env & local data
 .env
 audit-shots/
+
+# local data & uploads
+/db/
+/upload/

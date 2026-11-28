@@ -38,7 +38,7 @@ Home (cinematic hero, featured projects, discipline showcases, philosophy, befor
 Profile · consultation history · project dossiers with milestone timelines and progress · quotation history with inline accept/decline · approved documents (signed download URLs) · project gallery · notifications. Clients can only ever read their own records — enforced server-side.
 
 ### Admin backoffice (`/#/admin`)
-Dashboard (12 KPIs, consultation trend chart, quotation pipeline breakdown, activity log) · Projects CRUD with multi-image galleries, renders, before/after pairs, specs and uploads · Consultations (approve/reject/schedule/assign/notes) · Quotations (create, item editor, send, secure-link copy, status tracking) · Clients (+ create client accounts, internal notes) · Client Project assignments (progress, milestones, documents) · Services · Team · Testimonials · Journal CMS · Media Library (URL + upload) · Website Settings (hero, contact, SEO, logo — no code changes needed).
+Dashboard (12 KPIs, consultation trend chart, quotation pipeline breakdown, activity log) · Projects CRUD with multi-image galleries, renders, before/after pairs, specs and uploads · Consultations (approve/reject/schedule/assign/notes) · Quotations (create, item editor, send, secure-link copy, status tracking) · Clients (+ create client accounts, internal notes) · Client Project assignments (progress, milestones, documents) · Services · Team · Testimonials · Journal CMS · Media Library (URL + upload) · Newsletter subscribers (live count on the dashboard, full list) · Website Settings (hero, contact, SEO, logo — no code changes needed).
 
 ### Experience details
 - English + **complete বাংলা translation** (UI chrome + seeded content) with a one-click switcher.
@@ -172,7 +172,7 @@ The schema ships as SQLite for zero-config local development. For production, ch
 1. **Create the Neon project** — sign up at [neon.tech](https://neon.tech) (the free tier is enough to start) and create a project in the region closest to your users. Neon shows **two connection strings** for the same database:
    - **Pooled** (host contains `-pooler`) — routes through PgBouncer and absorbs the many short-lived connections serverless/Vercel functions open. **Use this one as `DATABASE_URL`**, keeping `?sslmode=require`.
    - **Direct** (non-pooled) — one real connection per client; recommended for running `prisma migrate` against the production database. This project ships with `db push` instead of migrations, so wiring it up as `DIRECT_URL` is optional.
-2. **Schema switch** — in `prisma/schema.prisma` change one word: `provider = "sqlite"` → `provider = "postgresql"`. The schema is portable — no other schema change is needed. Then run `bun run db:push` and, optionally, `bun prisma/seed.ts`.
+2. **Schema switch** — in `prisma/schema.prisma` change one word: `provider = "sqlite"` → `provider = "postgresql"`. The schema is portable — no other schema change is needed (a ready-made `prisma/schema.postgres.prisma` ships with the repo — copy it over `schema.prisma` if you prefer). Then run `bun run db:push` and, optionally, `bun prisma/seed.ts`.
 3. **Environment variables** (Vercel → Project → Settings → Environment Variables):
    - `DATABASE_URL` — the Neon **pooled** connection string.
    - `SESSION_SECRET` — generate with `openssl rand -hex 32`.

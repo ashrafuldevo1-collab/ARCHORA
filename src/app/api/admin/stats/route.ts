@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   if (!session) return fail('Authentication required', 401)
 
   try {
-    const [totalProjects, activeProjects, completedProjects, newInquiries, pendingConsultations, totalClients, quotations, recentActivity, consultations] =
+    const [totalProjects, activeProjects, completedProjects, newInquiries, pendingConsultations, totalClients, quotations, recentActivity, consultations, newsletterSubscribers] =
       await Promise.all([
         db.project.count(),
         db.project.count({ where: { status: 'ONGOING' } }),
@@ -17,6 +17,7 @@ export async function GET(req: Request) {
         db.quotation.findMany({ select: { status: true, total: true, currency: true } }),
         db.activityLog.findMany({ orderBy: { createdAt: 'desc' }, take: 10 }),
         db.consultationRequest.findMany({ select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
+        db.newsletterSubscriber.count({ where: { isActive: true } }),
       ])
 
     const quotationBreakdown = ['DRAFT', 'SENT', 'VIEWED', 'ACCEPTED', 'DECLINED', 'EXPIRED'].map((status) => ({
@@ -55,6 +56,7 @@ export async function GET(req: Request) {
       quotationBreakdown,
       recentActivity,
       consultationTrend: trend,
+      newsletterSubscribers,
     })
   } catch (e) {
     console.error(e)
