@@ -1,14 +1,41 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto'
 
-// In production the session secret MUST come from the environment.
-// Generating a weak default silently would be a real security risk.
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  (process.env.NODE_ENV === 'production'
-    ? (() => {
-        throw new Error('SESSION_SECRET env var is required in production. Generate one with: openssl rand -hex 32')
-      })()
-    : 'archora-dev-secret-change-in-production-7one')
+// ───────────────────────────── Session secret ─────────────────────────────
+// Resolved lazily (on first use) instead of at module load time.
+// Why: `next build` evaluates route modules with NODE_ENV=production during
+// "Collecting page data" — a module-scope throw here breaks deployments
+// (e.g. Vercel) that have not yet configured SESSION_SECRET.
+//
+// Resolution order:
+//   1. SESSION_SECRET env var          → recommended in production (stable)
+//   2. Production fallback             → cryptographically random ephemeral
+//      secret. Sessions remain properly signed; they are simply invalidated
+//      on every redeploy until a stable SESSION_SECRET is configured.
+//   3. Development fallback            → fixed dev-only secret.
+let cachedSecret: string | null = null
+let warnedMissingSecret = false
+
+function getSessionSecret(): string {
+  if (cachedSecret) return cachedSecret
+  const fromEnv = process.env.SESSION_SECRET
+  if (fromEnv && fromEnv.trim().length > 0) {
+    cachedSecret = fromEnv
+  } else if (process.env.NODE_ENV === 'production') {
+    if (!warnedMissingSecret) {
+      console.warn(
+        '[auth] SESSION_SECRET is not configured — using an ephemeral random secret. ' +
+          'Sessions and signed download links will be invalidated on every redeploy. ' +
+          'Add a stable value (generate with: openssl rand -hex 32) to your environment.'
+      )
+      warnedMissingSecret = true
+    }
+    cachedSecret = randomBytes(32).toString('hex')
+  } else {
+    cachedSecret = 'archora-dev-secret-change-in-production-7one'
+  }
+  return cachedSecret
+}
+
 const SESSION_COOKIE = 'archora_session'
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
 
@@ -44,7 +71,7 @@ export interface SessionPayload {
 }
 
 function sign(data: string): string {
-  return createHmac('sha256', SESSION_SECRET).update(data).digest('base64url')
+  return createHmac('sha256', getSessionSecret()).update(data).digest('base64url')
 }
 
 export function createSessionToken(payload: Omit<SessionPayload, 'exp'>): string {
@@ -94,14 +121,14 @@ export const SESSION_COOKIE_NAME = SESSION_COOKIE
 
 export function signFileUrl(fileName: string, ttlMs = 1000 * 60 * 10): string {
   const exp = Date.now() + ttlMs
-  const sig = createHmac('sha256', SESSION_SECRET).update(`${fileName}:${exp}`).digest('base64url')
+  const sig = createHmac('sha256', getSessionSecret()).update(`${fileName}:${exp}`).digest('base64url')
   return `exp=${exp}&sig=${sig}`
 }
 
 export function verifyFileSignature(fileName: string, exp: string | null, sig: string | null): boolean {
   if (!exp || !sig) return false
   if (Number(exp) < Date.now()) return false
-  const expected = createHmac('sha256', SESSION_SECRET).update(`${fileName}:${exp}`).digest('base64url')
+  const expected = createHmac('sha256', getSessionSecret()).update(`${fileName}:${exp}`).digest('base64url')
   const a = Buffer.from(sig)
   const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)
